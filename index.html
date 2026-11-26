@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1724">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Klick – ballistik</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  /* Dämpad gul & blå: djup marinblå grund, ockragul för höjd/huvudval, stålblå för vind/info */
+  --bg:#0e1724;--deep:#09101b;--card:#152233;--card2:#1c2b40;--line:#2b3c54;--txt:#e7ecf3;--mut:#8d9cb1;
+  --acc:#dfb54c;--accd:#36301a;--blue:#82a8d4;--blued:#1d3350;--ok:#82a8d4;--warn:#d98a70;
+  --nav:#0b1420;--sheet:#111c2b;--onacc:#1a1606;--dangerb:#55382f;
+  --t-elev:var(--card);--t-elev-b:var(--line);--t-wind:var(--card);--t-wind-b:var(--line);--t-dist:var(--card);--t-dist-b:var(--line);--t-wx:var(--card);--t-wx-b:var(--line);
+  --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:520px;margin:0 auto;padding:12px 12px 8px}
+.row{display:flex;gap:10px;align-items:stretch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.lbl{font-family:var(--num);letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--mut);font-weight:600}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:700}
+.acc{color:var(--acc)}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.hidden{display:none!important}
+
+/* header */
+.prof{flex:1;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;min-width:0}
+.badge{flex:none;min-width:46px;height:46px;border-radius:10px;background:var(--deep);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:17px;padding:0 6px}
+.prof .t{font-weight:700;font-size:17px;line-height:1.3}
+.prof .s{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prof .chev{margin-left:auto;color:var(--acc);font-size:20px}
+.calib{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;color:var(--blue);border:1px solid var(--blue);background:var(--blued);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:1px}
+
+/* segment */
+.seg{display:flex;background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:4px;flex:1}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:10px 4px;font-family:var(--num);font-weight:700;letter-spacing:.08em;font-size:16px;color:var(--mut)}
+.seg button.on{background:var(--card2);color:var(--txt);box-shadow:inset 0 -3px 0 var(--acc)}
+
+/* result cards */
+.res{position:relative}
+.res .top{display:flex;justify-content:space-between;align-items:center}
+.big{display:flex;align-items:baseline;gap:10px;margin-top:2px}
+.big .arrow{font-size:44px;line-height:1;color:var(--acc)}
+.big .val{font-family:var(--num);font-weight:700;font-size:clamp(62px,19vw,86px);line-height:.95;color:var(--acc);font-variant-numeric:tabular-nums}
+.big .unit{font-family:var(--num);font-weight:700;font-size:clamp(17px,5vw,22px);letter-spacing:.06em;line-height:1.1}
+.sub{color:var(--mut);font-size:15px;margin-top:4px}
+.sub b{color:var(--txt);font-weight:600}
+.mainrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.mainrow .big{min-width:0}
+.alt{flex:none;text-align:right;border-left:1px solid var(--line);padding:2px 0 8px 12px}
+.alt .al{font-family:var(--num);font-size:12px;letter-spacing:.08em;color:var(--mut);font-weight:600;text-transform:uppercase}
+.alt .av{font-family:var(--num);font-weight:700;font-size:36px;line-height:1.05;color:var(--txt);white-space:nowrap}
+.alt .av small{font-size:17px;color:var(--mut);margin-left:2px}
+.alt .ad{font-size:13px;color:var(--mut);white-space:nowrap}
+.alt:empty{display:none}
+.zero .val{color:var(--txt)}
+#windCard .val,#windCard .arrow{color:var(--blue)}
+#windCard.zero .val{color:var(--mut)}
+.zero .val{color:var(--mut)}
+
+/* steppers */
+.step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}
+.step button{flex:none;border:0;background:transparent;width:44px;min-height:58px;font-size:28px;font-weight:300}
+.step button:active{background:var(--line)}
+.step .mid{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:3px;background:var(--deep);border-left:1px solid var(--line);border-right:1px solid var(--line);padding:8px 2px}
+.step .mid input{width:3.4ch;min-width:0;background:transparent;border:0;text-align:right;font-family:var(--num);font-weight:700;font-size:30px;outline:none;padding:0}
+.steps2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.steps2 .lbl{margin-bottom:6px}
+.steps2>div{min-width:0}
+.step .mid span{font-family:var(--num);color:var(--mut);font-size:15px}
+
+/* wind clock */
+.clock{width:168px;height:168px;flex:none;touch-action:manipulation}
+.clock .h{cursor:pointer}
+.clock .h circle{fill:transparent}
+.clock .h text{fill:var(--txt);font-family:var(--num);font-weight:700;font-size:17px}
+.clock .h.on circle{fill:var(--blue)}
+.clock .h.on text{fill:var(--deep)}
+.clock .h.on circle{fill:var(--blue)!important}
+
+/* distance */
+.dist{display:flex;align-items:center;gap:8px}
+.dist .dval{font-family:var(--num);font-weight:700;font-size:58px;line-height:1;min-width:150px}
+.dist .dval{display:flex;align-items:baseline}
+.dist .dval input{width:3.1ch;background:transparent;border:0;border-bottom:2px dashed var(--line);color:inherit;font:inherit;padding:0;outline:none}
+.dist .dval input:focus{border-bottom-color:var(--acc)}
+.dist .dval small{font-size:20px;color:var(--mut);margin-left:4px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:10px 4px;min-height:44px;font-family:var(--num);font-weight:700;font-size:15px}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:36px}
+
+.btn{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:12px 14px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--warn);border-color:var(--dangerb)}
+.btn.wide{width:100%}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav .in{display:flex;max-width:520px;width:100%}
+nav button{flex:1;border:0;background:transparent;padding:8px 0 10px;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+nav button.on .ic{background:var(--accd)}
+nav .ic{border-radius:999px;padding:3px 16px;display:grid;place-items:center}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-family:var(--num);font-size:12px;letter-spacing:.06em;color:var(--mut);font-weight:600;text-transform:uppercase}
+/* Rubrikerna följer med när man skrollar */
+#tbl th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 2px 0 var(--line);padding-top:12px}
+#tbl{border-collapse:separate;border-spacing:0}
+th:first-child,td:first-child{text-align:left}
+td.k{font-family:var(--num);font-weight:700;font-size:20px;color:var(--acc)}
+td .wk{font-family:var(--num);font-weight:800;font-size:20px;color:var(--blue)}
+td .wcm{font-size:13px;color:var(--txt);opacity:.75}
+#tbl th.thk{color:var(--acc);font-weight:800}
+#tbl th.thw{color:var(--blue);font-weight:800}
+tr.hl td{background:var(--accd)}
+
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(5,10,18,.65);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:var(--sheet);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.field{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.field label{font-size:13px;color:var(--mut);font-weight:600}
+.field input,.field select,textarea{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.field .hint{font-size:12px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+fieldset{border:1px solid var(--line);border-radius:14px;margin:12px 0;padding:4px 12px 8px}
+legend{padding:0 6px;font-family:var(--num);letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--acc);font-weight:700}
+.note{background:var(--card2);border-left:3px solid var(--blue);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+.note.warn{border-left-color:var(--warn)}
+.plist .item{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card)}
+.plist .item.on{border-color:var(--acc)}
+.plist .item .t{font-weight:700}
+details.adv{border:1px solid var(--line);border-radius:14px;margin:12px 0;padding:0 12px}
+details.adv summary{cursor:pointer;padding:14px 2px;font-family:var(--num);letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--blue);font-weight:700}
+details.adv[open]{padding-bottom:8px}
+.advsub{font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 -4px}
+.linkbtn{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;font:inherit;cursor:pointer}
+.calmrow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px;font-weight:600;text-align:left}
+.calmrow span:first-child{color:var(--mut)}
+.iconbtn{flex:none;width:56px;border:1px solid var(--line);background:var(--card);border-radius:16px;display:grid;place-items:center;color:var(--acc)}
+.iconbtn svg{width:28px;height:28px}
+.iconbtn small{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-top:2px}
+/* ===== Kompakt skjutvy ===== */
+#v-shot{padding-top:8px}
+#v-shot .prof{padding:7px 10px;gap:9px}
+#v-shot .badge{min-width:40px;height:40px;font-size:15px}
+#v-shot .prof .t{font-size:16px}
+#v-shot .seg{padding:3px}
+#v-shot .seg button{padding:7px 4px;font-size:15px}
+#v-shot .card{padding:9px 12px}
+#v-shot .big{gap:8px;margin-top:0;align-items:center;flex-wrap:nowrap}
+#v-shot .big .unit{white-space:nowrap;line-height:1.15;padding-top:4px}
+/* Siffra + "KLICK UPP" hålls alltid ihop. Får det inte plats flyttas "eller håll" till egen rad i stället. */
+#elevCard,#windCard{container-type:inline-size}
+/* Mindre text: rubrikraden (HÖJD / ¼ MOA per klick) döljs – färgen och "KLICK UPP" säger samma sak */
+#v-shot #elevCard .top,#v-shot #windCard .top{display:none}
+#v-shot .alt .al{font-size:11px}
+#v-shot .mainrow{flex-wrap:wrap;row-gap:2px}
+#v-shot .mainrow .big{flex:none}
+#v-shot .alt{margin-left:auto}
+#v-shot #elevCard .big .val{font-size:clamp(44px,19cqw,70px)}
+#v-shot #windCard .big .val{font-size:clamp(36px,14cqw,54px)}
+#v-shot .big .unit{font-size:clamp(13px,4.8cqw,18px)}
+#v-shot .alt .av{font-size:clamp(22px,8.5cqw,30px)}
+#v-shot .big .arrow{line-height:1}
+#v-shot .big .val{font-size:clamp(52px,16vw,70px);line-height:.95}
+#v-shot .big .arrow{font-size:32px}
+#v-shot .big .unit{font-size:clamp(15px,4.4vw,18px)}
+#v-shot .alt{padding:0 0 4px 10px}
+#v-shot .alt .av{font-size:30px}
+#v-shot .sub{font-size:14px;margin-top:2px}
+#v-shot .sub:empty{display:none}
+#windCard .big .val{font-size:clamp(42px,12vw,54px)}
+#windCard .big .arrow{font-size:26px}
+#v-shot .calmrow{padding:11px 12px}
+#v-shot .dist .dval{font-size:46px;min-width:120px}
+#v-shot .dist .step button{min-height:52px;flex:1;width:auto;font-size:32px}
+#v-shot input[type=range]{height:30px;margin:2px 0}
+#v-shot .chips{gap:6px}
+#v-shot .chip{min-height:38px;padding:6px 2px}
+#v-shot .dist{margin-bottom:8px}
+.wxrow{display:flex;gap:10px;align-items:center}
+.clockwrap{flex:none;width:clamp(132px,39vw,154px);margin:-6px 0 -6px -6px}
+.clockwrap .clock{width:100%;height:auto;aspect-ratio:1;cursor:pointer;touch-action:none;display:block}
+.clock .hmaj{font-family:var(--num);font-weight:700;font-size:38px;fill:var(--txt)}
+.clock .hmin{fill:var(--mut)}
+.clock .sec{fill:var(--blue);opacity:.22}
+.clock .selc{fill:var(--blue)}
+.clock .selt{font-family:var(--num);font-weight:700;font-size:32px;fill:var(--deep)}
+[data-theme=dag] .clock .selt{fill:#fff}
+.wxsteps{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.wxsteps .lbl{margin-bottom:3px;font-size:12px}
+.lblrow{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px}
+.lblrow .lbl{margin-bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resetbtn{flex:none;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;min-height:30px}
+.resetbtn:active{background:var(--line)}
+.wxsteps .step button{min-height:44px;width:44px}
+.wxsteps .step .mid{padding:4px 2px}
+.wxsteps .step .mid input{font-size:26px}
+#calBtn{padding:10px 14px}
+nav button{padding:6px 0 8px}
+nav button svg{width:22px;height:22px}
+/* ===== Teman ===== */
+#elevCard{background:var(--t-elev);border-color:var(--t-elev-b)}
+#windCard,.calmrow{background:var(--t-wind);border-color:var(--t-wind-b)}
+#distCard{background:var(--t-dist);border-color:var(--t-dist-b)}
+#wxCard{background:var(--t-wx);border-color:var(--t-wx-b)}
+#elevCard .top .lbl:first-child{color:var(--acc)}
+#windCard .top .lbl:first-child{color:var(--blue)}
+/* Blå-gul (tidigare standard): varje ruta har en egen färg */
+[data-theme=blagul]{--bg:#0d141d;--deep:#09101b;--card:#172231;--card2:#1c2b40;--line:#2a3a50;--txt:#e7ecf3;--mut:#8d9cb1;
+  --acc:#dfb54c;--accd:#36301a;--blue:#82a8d4;--blued:#1d3350;--ok:#82a8d4;--nav:#0b1420;--sheet:#111c2b;--onacc:#1a1606;
+  --ctl:#1c2b40;--sel:#e7ecf3;--onsel:#0e1724;--line2:#22324a;
+  --t-elev:#33290f;--t-elev-b:#9c7c2c;--t-wind:#14273d;--t-wind-b:#2f5582;--t-dist:#1f1c33;--t-dist-b:#433d6b;--t-wx:#122229;--t-wx-b:#284750}
+[data-theme=blagul] #elevCard{border-width:2px;box-shadow:0 0 0 1px rgba(223,181,76,.18),0 6px 20px rgba(223,181,76,.10)}
+/* Enfärgad: alla rutor lika */
+[data-theme=enfargad]{--bg:#0e1724;--card:#152233;--line:#2b3c54;
+  --t-elev:var(--card);--t-elev-b:var(--line);--t-wind:var(--card);--t-wind-b:var(--line);--t-dist:var(--card);--t-dist-b:var(--line);--t-wx:var(--card);--t-wx-b:var(--line)}
+/* B – Dagsljus: ljust med hög kontrast, för sol och snö */
+[data-theme=dag]{--bg:#d9e1ea;--deep:#ffffff;--card:#ffffff;--card2:#e2e8f0;--line:#9fb0c4;--txt:#0b1626;--mut:#4b5a6c;
+  --acc:#9c6c00;--accd:#f3e4bd;--blue:#22568f;--blued:#d6e4f5;--ok:#22568f;--warn:#b0432a;
+  --nav:#ffffff;--sheet:#f3f6f9;--onacc:#ffffff;--dangerb:#e2b9ad;
+  --t-elev:#fbeec7;--t-elev-b:#c9a240;--t-wind:#dce9f8;--t-wind-b:#6f98cc;--t-dist:#f4f6f9;--t-dist-b:#8d9fb5;--t-wx:#e3efec;--t-wx-b:#7fa79f}
+[data-theme=dag] #elevCard,[data-theme=dag] #windCard,[data-theme=dag] #distCard,[data-theme=dag] #wxCard,[data-theme=dag] .prof{border-width:2px;box-shadow:0 1px 3px rgba(10,25,45,.14)}
+[data-theme=dag] .chip,[data-theme=dag] .step,[data-theme=dag] .seg,[data-theme=dag] .resetbtn,[data-theme=dag] .iconbtn{border-color:#8d9fb5}
+[data-theme=dag] .chip{background:#ffffff}
+[data-theme=dag] .step button{background:#e2e8f0}
+[data-theme=dag] .alt{border-left-color:rgba(11,22,38,.25)}
+[data-theme=dag] nav{border-top:2px solid #9fb0c4}
+[data-theme=dag] .clock .h.on text{fill:#fff}
+[data-theme=dag] .sheet{background:rgba(20,30,45,.45)}
+/* C – Natt: utan rutor, dämpat ljus i gryning/skymning */
+[data-theme=natt]{--bg:#04070b;--deep:#080d14;--card:#0b1119;--card2:#111a26;--line:#1c2633;--txt:#cfd6df;--mut:#78838f;
+  --acc:#c39b40;--accd:#2a2311;--blue:#6a8cb4;--blued:#142236;--nav:#04070b;--sheet:#0a0f16;--onacc:#120e04}
+[data-theme=natt] #elevCard,[data-theme=natt] #windCard,[data-theme=natt] #distCard,[data-theme=natt] #wxCard,[data-theme=natt] .calmrow{
+  background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:4px;padding-right:4px;margin-top:4px!important}
+[data-theme=natt] .prof{background:transparent}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.themebtn{border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;min-height:84px;display:flex;flex-direction:column;gap:6px}
+.themebtn.on{border-color:var(--acc)}
+.themebtn .sw{display:flex;gap:4px}
+.themebtn .sw i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(128,128,128,.4)}
+.themebtn b{font-size:15px}
+.themebtn span{font-size:12px;opacity:.8}
+#v-shot #windCard .mainrow{min-height:70px;align-items:center}
+#windCard.zero .big .unit{color:var(--mut)}
+.toast .undo{margin-left:12px;background:rgba(0,0,0,.18);border:0;border-radius:8px;padding:6px 12px;font-weight:800;color:inherit;min-height:34px}
+.infob{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;border-radius:50%;border:1.5px solid var(--blue);background:transparent;color:var(--blue);font:italic 700 13px/1 Georgia,serif;vertical-align:1px;padding:0}
+.tippop{position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:30;background:var(--sheet);border:2px solid var(--blue);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:15px;line-height:1.45}
+.tippop h3{margin:0 0 6px;font-size:16px;color:var(--blue)}
+.tippop .btn{margin-top:10px}
+.step button,.chip,.iconbtn{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#pSub{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#pSub .sa,#pSub .sz{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#pSub .sz{color:var(--blue);font-weight:600;font-size:12.5px}
+.opt{font-size:11px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:4px}
+legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
+#eAlt.inzone .av,#wAlt.inzone .av{color:var(--blue);font-size:clamp(20px,7cqw,26px)}
+#eAlt.inzone .al,#wAlt.inzone .al{color:var(--blue)}
+.alt .al .alh{color:var(--mut)}
+.zonebar{display:flex;flex-direction:column;gap:2px;background:var(--blued);border:1px solid var(--blue);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+.zonebar b{color:var(--blue);font-size:17px}
+.zonebar span{font-size:13px;color:var(--mut)}
+#tbl .ok{color:var(--blue);font-weight:800}
+/* Etikett på kortets kant så man direkt ser vad rutan gäller */
+#distCard,#windCard{position:relative}
+.ctag{position:absolute;top:-9px;left:12px;display:flex;align-items:center;gap:5px;height:18px;padding:0 8px 0 6px;border-radius:999px;
+  background:var(--bg);border:1px solid;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;z-index:1}
+.ctag svg{height:12px;width:auto}
+.dtag{color:#a89ee0;border-color:var(--t-dist-b)}
+.wtag{color:var(--blue);border-color:var(--t-wind-b)}
+[data-theme=enfargad] .dtag,[data-theme=dag] .dtag,[data-theme=natt] .dtag{color:var(--mut)}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.cmu{font-size:.78em;opacity:.7}
+/* avståndsskala */
+.dscale{position:relative;height:24px;margin:2px 4px 6px}
+.dscale .trk{position:absolute;left:0;right:0;top:5px;height:5px;border-radius:3px;background:var(--line)}
+.dscale .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#a89ee0;opacity:.45}
+.dscale .zone{position:absolute;top:-2px;bottom:-2px;border-radius:4px;background:var(--blue);opacity:.75;z-index:1}
+.dscale i{position:absolute;top:-2px;width:1px;height:9px;background:var(--mut);opacity:.5}
+.dscale i.big{top:-4px;height:13px;opacity:.8}
+.dscale .mk{position:absolute;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:var(--bg);border:3px solid #a89ee0;box-shadow:0 0 0 2px var(--bg)}
+[data-theme=enfargad] .dscale .mk,[data-theme=natt] .dscale .mk{border-color:var(--acc)}
+[data-theme=dag] .dscale .mk{border-color:var(--acc);background:#fff}
+.dscale .lbls{position:absolute;left:0;right:0;top:14px;font-size:9.5px;color:var(--mut);font-family:var(--num);line-height:1}
+.dscale .lbls span{position:absolute;transform:translateX(-50%)}
+.dscale .lbls span:first-child{transform:none}
+.dscale .lbls span:last-child{transform:translateX(-100%)}
+#v-shot .dist{margin-bottom:4px}
+/* vind uppifrån */
+.wviz{flex:1 1 0;min-width:0;max-width:80px;height:64px;margin:-4px 0 -4px auto;align-self:center}
+.wviz svg{display:block}
+.wviz svg{width:100%;height:100%;overflow:visible}
+.wviz .tg{fill:none;stroke:var(--mut);stroke-width:1.4}
+.wviz .tgd{fill:var(--mut)}
+.wviz .aim{stroke:var(--mut);stroke-width:1;stroke-dasharray:2 2.5;opacity:.7}
+.eviz{max-width:92px}
+.eviz .bp{stroke:var(--acc)!important}
+.eviz .bpd{fill:var(--acc)}
+.eviz .board{stroke:var(--mut);stroke-width:1.4;opacity:.5}
+.wviz .bp{fill:none;stroke:var(--blue);stroke-width:2.6;stroke-linecap:round}
+.wviz .sh{fill:var(--mut)}
+.wviz .wa{fill:none;stroke:var(--txt);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+@container (max-width: 320px){.wviz{display:none}}
+/* ===== Standard (grafit): valbart neutralt – färg bara på svaret ===== */
+:root:not([data-theme]){--bg:#111315;--deep:#0b0c0e;--card:#1b1e22;--card2:#202428;--line:#2c3237;--line2:#23282d;--txt:#f1f3f5;--mut:#8f98a1;
+  --acc:#ff8a1f;--accd:#3a2410;--blue:#8fc8ec;--blued:#1a2f3d;--ok:#8fc8ec;--nav:#0c0d0f;--sheet:#15181b;--onacc:#1a1006;
+  --ctl:#252a30;--sel:#e9ecef;--onsel:#111315;--face:#16191c;
+  --t-elev:#2b1f12;--t-elev-b:#2b1f12;--t-wind:#16252f;--t-wind-b:#16252f}
+[data-theme=dag]{--ctl:#e2e8f0;--sel:#0b1626;--onsel:#ffffff;--line2:#b9c6d4;--face:#f1f4f8}
+[data-theme=natt]{--ctl:#111a26;--sel:#cfd6df;--onsel:#04070b;--line2:#141c26;--face:#080d14}
+[data-theme=blagul]{--face:#122030}
+/* toppen: diskret, avskild med en linje */
+#v-shot>.row:first-child{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+#v-shot .prof{background:transparent;border:0;padding:2px 0}
+#v-shot .badge{background:transparent;border:1px solid var(--line);color:var(--mut)}
+#v-shot #pSub .sz,#v-shot .prof .chev{color:var(--mut)}
+#v-shot #dayBtn{background:transparent;border:0;color:var(--mut)}
+/* resultatrutor: tonade, utan ram */
+#elevCard{border-color:var(--t-elev-b)}
+#windCard{border-color:var(--t-wind-b)}
+/* inställningar: inga rutor, bara en linje ovanför klockan */
+.ctag{display:none}
+#v-shot #windCard,#v-shot #distCard{margin-top:8px!important}
+#v-shot #distCard,#v-shot #wxCard{background:transparent;border:0;box-shadow:none;padding-left:2px;padding-right:2px}
+#v-shot #wxCard{border-top:1px solid var(--line2);border-radius:0;margin-top:4px!important}
+/* allt valbart ser likadant ut; valt = inverterat */
+.chip,.step,.resetbtn{background:var(--ctl);border-color:transparent}
+.step .mid{background:transparent;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}
+.chip.on{background:var(--sel);color:var(--onsel);border-color:var(--sel)}
+/* Kalibrera: egen stil – streckad kontur, ingen fyllning */
+#v-shot #calBtn{background:transparent;border:1.5px dashed var(--line);color:var(--mut);font-weight:500;margin-top:12px!important;padding:12px}
+#v-shot #calBtn .acc{color:var(--txt);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut)}
+/* menyn: egen färg på hela raden, vald flik orange */
+:root:not([data-theme]){--nav:#22272e}
+[data-theme=blagul]{--nav:#1a2638}
+nav{border-top:0;box-shadow:0 -1px 0 rgba(0,0,0,.4)}
+nav button{color:#aab3bc}
+nav button{color:var(--mut)}
+nav button.on{color:var(--acc)}
+nav button.on .ic{background:var(--acc);color:var(--onacc)}
+.clock .selc{fill:var(--sel)}
+.clock .gust path{fill:none;stroke:var(--blue);stroke-linecap:round;stroke-linejoin:round}
+.clock .selt{fill:var(--onsel)!important}
+.dscale .mk{border-color:var(--sel)!important;background:var(--bg)}
+.dscale .fill{background:var(--sel);opacity:.22}
+.dscale .zone{background:var(--blue);opacity:.6}
+.dist .dval input{border-bottom-color:var(--line)}
+.dscale{height:30px;touch-action:none;cursor:pointer;margin:0 6px 6px}
+.dscale .trk{height:7px;top:7px}
+.dscale .mk{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:4px}
+.dscale .lbls{top:19px}
+/* Klickrutorna i samma raster: pil, siffra, text och "eller håll" hamnar rakt under varandra */
+#v-shot #elevCard .big .val,#v-shot #windCard .big .val{font-size:clamp(44px,16cqw,62px);line-height:.95;min-width:1.12em;text-align:right;display:inline-block}
+#v-shot #elevCard .big .arrow,#v-shot #windCard .big .arrow{width:26px;flex:none;text-align:center;font-size:26px}
+#v-shot #elevCard .big,#v-shot #windCard .big{gap:6px}
+#v-shot #elevCard .alt .ad,#v-shot #windCard .alt .ad{font-size:12px}
+#v-shot #elevCard .alt .al,#v-shot #windCard .alt .al{white-space:nowrap;letter-spacing:.03em}
+#v-shot #elevCard .big .unit,#v-shot #windCard .big .unit{font-size:clamp(14px,4.6cqw,18px)}
+#v-shot #elevCard .alt,#v-shot #windCard .alt{flex:none;width:clamp(84px,27cqw,104px);margin-left:auto;box-sizing:border-box}
+#v-shot #elevCard .mainrow,#v-shot #windCard .mainrow{min-height:70px;align-items:center}
+.toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
+h1.page{font-size:22px;margin:4px 0 10px}
+
+@media print{
+  nav,.noprint{display:none!important}
+  body{background:#fff;color:#000;padding:0}
+  .card{border:1px solid #999;background:#fff}
+  td.k{color:#000}
+  th,.mut{color:#333}
+  tr.hl td{background:#eee}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== SKJUT ========== -->
+<section id="v-shot" class="wrap">
+  <div class="row">
+    <button class="prof" id="profBtn">
+      <div class="badge" id="pBadge">6.5</div>
+      <div style="min-width:0">
+        <div class="t" id="pName">–</div>
+        <div class="s" id="pSub">–</div>
+      </div>
+      <div class="chev">▾</div>
+    </button>
+    <button class="iconbtn" id="dayBtn" aria-label="Växla dagsljus/mörkt"></button>
+  </div>
+
+
+  <div class="card res" style="margin-top:6px" id="elevCard">
+    <div class="top"><span class="lbl">Höjd</span><span class="lbl" id="elevUnit">¼ MOA / klick</span></div>
+    <div class="mainrow"><div class="big"><span class="arrow" id="eArrow">▲</span><span class="val" id="eVal">0</span><span class="unit" id="eUnit">KLICK<br>UPP</span></div><div class="wviz eviz" id="eViz" aria-hidden="true"></div><div class="alt" id="eAlt"></div></div>
+    <div class="sub" id="eSub">–</div>
+  </div>
+
+  <div class="card res" style="margin-top:12px" id="windCard">
+    <div class="ctag wtag"><svg viewBox="0 0 24 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1 4h13a2.6 2.6 0 1 0-2.6-2.6"/><path d="M1 8h19a2.6 2.6 0 1 1-2.6 2.6"/><path d="M4 12h6"/></svg><span>Vind · sidled</span></div>
+    <div class="top"><span class="lbl">Sida (vind)</span><span class="lbl" id="windUnit"></span></div>
+    <div class="mainrow"><div class="big"><span class="arrow" id="wArrow"></span><span class="val" id="wVal">0</span><span class="unit" id="wUnit"></span></div><div class="wviz" id="wViz" aria-hidden="true"></div><div class="alt" id="wAlt"></div></div>
+    <div class="sub" id="wSub">Ingen vind</div>
+  </div>
+  <button class="calmrow" id="calmRow" style="margin-top:6px"><span id="calmTxt">Ingen vind · 15 °C</span><span class="acc">Ändra ↓</span></button>
+
+  <div class="card" style="margin-top:12px" id="distCard">
+    <div class="ctag dtag"><svg viewBox="0 0 44 14" aria-hidden="true"><circle cx="3" cy="7" r="2.4" fill="currentColor"/><path d="M8 7h22" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M29 3.5l4 3.5-4 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="39" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="39" cy="7" r="1.6" fill="currentColor"/></svg><span>Avstånd</span></div>
+    <div class="dist">
+      <label class="dval num"><input id="dVal" inputmode="numeric" value="200" aria-label="Avstånd i meter (skriv in t.ex. från avståndsmätaren)"><small>m</small></label>
+      <div class="step" style="flex:1">
+        <button id="dMinus" aria-label="Kortare">−</button>
+        <button id="dPlus" aria-label="Längre" style="border-left:1px solid var(--line)">+</button>
+      </div>
+    </div>
+    <div class="dscale" id="dScale" role="slider" aria-label="Dra för att välja avstånd"></div>
+    <div class="chips" id="dChips"></div>
+  </div>
+
+  <div class="card" style="margin-top:6px" id="wxCard">
+    <div class="wxrow">
+      <div class="clockwrap"><svg class="clock" id="clock" viewBox="0 0 200 200" aria-label="Vindriktning – tryck där vinden kommer ifrån"></svg></div>
+      <div class="wxsteps">
+        <div><div class="lblrow"><div class="lbl">Vind <span id="windLbl">kl 3</span></div><button class="resetbtn" id="wxReset" aria-label="Nollställ vind och temperatur">↺ Nollställ</button></div>
+          <div class="step">
+            <button id="wMinus" aria-label="Mindre vind">−</button>
+            <div class="mid"><input id="wIn" inputmode="decimal" value="0"><span>m/s</span></div>
+            <button id="wPlus" aria-label="Mer vind">+</button>
+          </div></div>
+        <div><div class="lbl">Temperatur</div>
+          <div class="step">
+            <button id="tMinus" aria-label="Kallare">−</button>
+            <div class="mid"><input id="tIn" inputmode="numeric" value="15"><span>°C</span></div>
+            <button id="tPlus" aria-label="Varmare">+</button>
+          </div></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn wide ghost" style="margin-top:6px" id="calBtn">Stämde det inte? <b class="acc">Kalibrera mot verkligheten</b></button>
+  <div class="hidden" id="footInfo"></div>
+</section>
+
+<!-- ========== TABELL ========== -->
+<section id="v-table" class="wrap hidden">
+  <h1 class="page">Tabell</h1>
+  <button class="prof" id="tbProfBtn" style="width:100%">
+    <div class="badge" id="tbBadge">•</div>
+    <div style="min-width:0">
+      <div class="t" id="tbProf">–</div>
+      <div class="s" id="tbCond" style="white-space:normal">–</div>
+    </div>
+    <div class="chev noprint">▾</div>
+  </button>
+  <div class="row noprint" style="margin:10px 0;align-items:center">
+    <div class="seg" id="stepSeg">
+      <button data-s="10">10 m</button><button data-s="25" class="on">25 m</button><button data-s="50">50 m</button>
+    </div>
+  </div>
+  <div class="zonebar hidden" id="zoneBar"></div>
+  <div class="card" style="padding:4px 10px"><table id="tbl"></table></div>
+  <div class="note noprint">Tips: ta en skärmdump av tabellen innan du går ut – då har du den även om telefonen dör. Offline-status ser du under Mer.</div>
+  <button class="btn wide noprint" id="printBtn">Skriv ut / spara som PDF</button>
+</section>
+
+<!-- ========== PROFILER ========== -->
+<section id="v-prof" class="wrap hidden">
+  <h1 class="page">Vapen &amp; ammo</h1>
+  <div class="small mut">En profil = ett vapen med en viss ammo. Har du flera ammo-sorter till samma vapen: duplicera profilen och byt ammo.</div>
+  <div class="plist" id="plist"></div>
+  <button class="btn pri wide" id="newProf">+ Ny profil</button>
+</section>
+
+<!-- ========== MER ========== -->
+<section id="v-more" class="wrap hidden">
+  <h1 class="page">Mer</h1>
+  <fieldset><legend>Offline</legend>
+    <div id="offStatus" class="small">–</div>
+  </fieldset>
+  <fieldset><legend>Utseende</legend>
+    <div class="themes" id="themeList"></div>
+  </fieldset>
+  <fieldset><legend>Luft</legend>
+    <div class="grid2">
+      <div class="field"><label>Lufttryck (hPa)</label><input id="sPress" inputmode="decimal"><span class="hint">Umeå/kusten ≈ 1013. Hög höjd = lägre.</span></div>
+      <div class="field"><label>Luftfuktighet (%)</label><input id="sRh" inputmode="numeric"><span class="hint">Påverkar mycket lite.</span></div>
+    </div>
+  </fieldset>
+  <fieldset><legend>Avstånd</legend>
+    <div class="grid2">
+      <div class="field"><label>Max avstånd (m)</label><input id="sMax" inputmode="numeric"></div>
+      <div class="field"><label>Steg för − / + (m)</label><input id="sStep" inputmode="numeric"></div>
+    </div>
+    <details class="adv" style="margin-top:6px"><summary>Avancerat <span class="opt">valfritt</span></summary>
+      <label class="chk"><input type="checkbox" id="sCardAng"> Visa vinkel (MOA/mrad) i klickrutorna</label>
+      <label class="chk"><input type="checkbox" id="sAng"> Visa vinkel (MOA/mrad) i tabellen</label>
+    </details>
+  </fieldset>
+  <fieldset><legend>Säkerhetskopia &amp; dela</legend>
+    <p class="small mut">Datan sparas bara i den här webbläsaren. Exportera för att flytta profiler till telefonen eller ge till en jaktkompis.</p>
+    <div class="row"><button class="btn" style="flex:1" id="expBtn">Spara fil</button><button class="btn" style="flex:1" id="copyBtn">Kopiera som text</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" id="impBtn">Läs in fil</button><button class="btn" style="flex:1" id="pasteBtn">Klistra in text</button></div>
+    <input type="file" id="impFile" accept=".json,application/json" class="hidden">
+  </fieldset>
+  <fieldset><legend>Om</legend>
+    <p class="small mut">Beräkningar med punktmassmodell (G1/G7) och standardtabeller. Resultatet är en uppskattning – kontrollskjut alltid på bana innan jakt. Spinndrift och lutning räknas inte (försumbart inom 300 m på plan mark).</p>
+    <p class="small mut" id="verInfo"></p>
+    <p class="small" style="margin-top:6px"><b>Skapad av Tobbe Tvärnit 2026</b></p>
+  </fieldset>
+</section>
+
+<nav><div class="in">
+  <button data-v="shot" class="on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></span>Skjut</button>
+  <button data-v="table"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg></span>Tabell</button>
+  <button data-v="prof"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3h4v4l1 2v12H9V9l1-2z"/><path d="M9 13h6"/></svg></span>Profiler</button>
+  <button data-v="more"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>Mer</button>
+</div></nav>
+
+<div id="sheetRoot"></div>
+
+<script>
+/* Ballistikmotor: point-mass (3DOF) med G1/G7-dragtabeller.
+   Enheter internt: SI (m, s, kg). Dragtabeller: standard BRL-tabeller (samma som py-ballisticcalc). */
+const G1=[[0,0.2629],[0.05,0.2558],[0.1,0.2487],[0.15,0.2413],[0.2,0.2344],[0.25,0.2278],[0.3,0.2214],[0.35,0.2155],[0.4,0.2104],[0.45,0.2061],[0.5,0.2032],[0.55,0.202],[0.6,0.2034],[0.7,0.2165],[0.725,0.223],[0.75,0.2313],[0.775,0.2417],[0.8,0.2546],[0.825,0.2706],[0.85,0.2901],[0.875,0.3136],[0.9,0.3415],[0.925,0.3734],[0.95,0.4084],[0.975,0.4448],[1,0.4805],[1.025,0.5136],[1.05,0.5427],[1.075,0.5677],[1.1,0.5883],[1.125,0.6053],[1.15,0.6191],[1.2,0.6393],[1.25,0.6518],[1.3,0.6589],[1.35,0.6621],[1.4,0.6625],[1.45,0.6607],[1.5,0.6573],[1.55,0.6528],[1.6,0.6474],[1.65,0.6413],[1.7,0.6347],[1.75,0.628],[1.8,0.621],[1.85,0.6141],[1.9,0.6072],[1.95,0.6003],[2,0.5934],[2.05,0.5867],[2.1,0.5804],[2.15,0.5743],[2.2,0.5685],[2.25,0.563],[2.3,0.5577],[2.35,0.5527],[2.4,0.5481],[2.45,0.5438],[2.5,0.5397],[2.6,0.5325],[2.7,0.5264],[2.8,0.5211],[2.9,0.5168],[3,0.5133],[3.1,0.5105],[3.2,0.5084],[3.3,0.5067],[3.4,0.5054],[3.5,0.504],[3.6,0.503],[3.7,0.5022],[3.8,0.5016],[3.9,0.501],[4,0.5006],[4.2,0.4998],[4.4,0.4995],[4.6,0.4992],[4.8,0.499],[5,0.4988]];
+const G7=[[0,0.1198],[0.05,0.1197],[0.1,0.1196],[0.15,0.1194],[0.2,0.1193],[0.25,0.1194],[0.3,0.1194],[0.35,0.1194],[0.4,0.1193],[0.45,0.1193],[0.5,0.1194],[0.55,0.1193],[0.6,0.1194],[0.65,0.1197],[0.7,0.1202],[0.725,0.1207],[0.75,0.1215],[0.775,0.1226],[0.8,0.1242],[0.825,0.1266],[0.85,0.1306],[0.875,0.1368],[0.9,0.1464],[0.925,0.166],[0.95,0.2054],[0.975,0.2993],[1,0.3803],[1.025,0.4015],[1.05,0.4043],[1.075,0.4034],[1.1,0.4014],[1.125,0.3987],[1.15,0.3955],[1.2,0.3884],[1.25,0.381],[1.3,0.3732],[1.35,0.3657],[1.4,0.358],[1.5,0.344],[1.55,0.3376],[1.6,0.3315],[1.65,0.326],[1.7,0.3209],[1.75,0.316],[1.8,0.3117],[1.85,0.3078],[1.9,0.3042],[1.95,0.301],[2,0.298],[2.05,0.2951],[2.1,0.2922],[2.15,0.2892],[2.2,0.2864],[2.25,0.2835],[2.3,0.2807],[2.35,0.2779],[2.4,0.2752],[2.45,0.2725],[2.5,0.2697],[2.55,0.267],[2.6,0.2643],[2.65,0.2615],[2.7,0.2588],[2.75,0.2561],[2.8,0.2533],[2.85,0.2506],[2.9,0.2479],[2.95,0.2451],[3,0.2424],[3.1,0.2368],[3.2,0.2313],[3.3,0.2258],[3.4,0.2205],[3.5,0.2154],[3.6,0.2106],[3.7,0.206],[3.8,0.2017],[3.9,0.1975],[4,0.1935],[4.2,0.1861],[4.4,0.1793],[4.6,0.173],[4.8,0.1672],[5,0.1618]];
+const Ballistics = (() => {
+  const GRAV = 9.80665;
+  const LBIN2_TO_KGM2 = 703.0696;     // 1 lb/in² i kg/m²
+  const MOA_RAD = Math.PI / (180 * 60);
+  const TABLES = { G1, G7 };
+
+  function cdAt(table, mach) {
+    if (mach <= table[0][0]) return table[0][1];
+    for (let i = 1; i < table.length; i++) {
+      if (mach <= table[i][0]) {
+        const [m0, c0] = table[i - 1], [m1, c1] = table[i];
+        return c0 + (c1 - c0) * (mach - m0) / (m1 - m0);
+      }
+    }
+    return table[table.length - 1][1];
+  }
+
+  // Luftdensitet (kg/m³) med fuktighet, mättnadstryck enligt Arden Buck
+  function airDensity(tC, pHpa, rhPct) {
+    const T = tC + 273.15;
+    const es = 6.1121 * Math.exp((18.678 - tC / 234.5) * (tC / (257.14 + tC))); // hPa
+    const pv = (rhPct / 100) * es * 100;   // Pa
+    const pd = pHpa * 100 - pv;
+    return pd / (287.058 * T) + pv / (461.495 * T);
+  }
+  function speedOfSound(tC) { return 331.3 * Math.sqrt(1 + tC / 273.15); }
+
+  // Vind från klockposition (12 = rakt emot, 3 = från höger, 9 = från vänster) → vektor (x nedåt banan, z åt höger)
+  function windVector(speed, clock) {
+    const phi = (clock % 12) * Math.PI / 6;
+    return { x: -speed * Math.cos(phi), z: -speed * Math.sin(phi) };
+  }
+
+  /* Simulera bana. Returnerar punkter vid begärda avstånd:
+     { x, y, z, v, t } där y = höjd relativt pipans centrum, z = sidled (+ = höger). */
+  function simulate(p, distances) {
+    const table = TABLES[p.model] || G1;
+    const rho = airDensity(p.tempC, p.pressureHpa, p.rh);
+    const a = speedOfSound(p.tempC);
+    const k = rho * Math.PI / (8 * p.bc * LBIN2_TO_KGM2);
+    const w = windVector(p.windSpeed || 0, p.windClock || 12);
+    let x = 0, y = 0, z = 0;
+    let vx = p.v0 * Math.cos(p.angle), vy = p.v0 * Math.sin(p.angle), vz = 0, t = 0;
+    const targets = [...distances].sort((m, n) => m - n);
+    const out = {};
+    let ti = 0;
+    const maxX = targets[targets.length - 1];
+    const dt = 0.0002;
+    // Lutning: koordinaterna följer siktlinjen, tyngdkraften delas upp längs/vinkelrätt mot den
+    const inc = (p.inclineDeg || 0) * Math.PI / 180, gx = GRAV * Math.sin(inc), gy = GRAV * Math.cos(inc);
+    const acc = (vx, vy, vz) => {
+      const rx = vx - w.x, ry = vy, rz = vz - w.z;
+      const vr = Math.hypot(rx, ry, rz);
+      const d = k * cdAt(table, vr / a) * vr;
+      return [-d * rx - gx, -d * ry - gy, -d * rz];
+    };
+    while (ti < targets.length && t < 5) {
+      // RK4
+      const k1v = acc(vx, vy, vz), k1p = [vx, vy, vz];
+      const k2v = acc(vx + k1v[0] * dt / 2, vy + k1v[1] * dt / 2, vz + k1v[2] * dt / 2);
+      const k2p = [vx + k1v[0] * dt / 2, vy + k1v[1] * dt / 2, vz + k1v[2] * dt / 2];
+      const k3v = acc(vx + k2v[0] * dt / 2, vy + k2v[1] * dt / 2, vz + k2v[2] * dt / 2);
+      const k3p = [vx + k2v[0] * dt / 2, vy + k2v[1] * dt / 2, vz + k2v[2] * dt / 2];
+      const k4v = acc(vx + k3v[0] * dt, vy + k3v[1] * dt, vz + k3v[2] * dt);
+      const k4p = [vx + k3v[0] * dt, vy + k3v[1] * dt, vz + k3v[2] * dt];
+      const nx = x + dt / 6 * (k1p[0] + 2 * k2p[0] + 2 * k3p[0] + k4p[0]);
+      const ny = y + dt / 6 * (k1p[1] + 2 * k2p[1] + 2 * k3p[1] + k4p[1]);
+      const nz = z + dt / 6 * (k1p[2] + 2 * k2p[2] + 2 * k3p[2] + k4p[2]);
+      const nvx = vx + dt / 6 * (k1v[0] + 2 * k2v[0] + 2 * k3v[0] + k4v[0]);
+      const nvy = vy + dt / 6 * (k1v[1] + 2 * k2v[1] + 2 * k3v[1] + k4v[1]);
+      const nvz = vz + dt / 6 * (k1v[2] + 2 * k2v[2] + 2 * k3v[2] + k4v[2]);
+      while (ti < targets.length && nx >= targets[ti]) {
+        const D = targets[ti], f = (D - x) / (nx - x);
+        out[D] = { x: D, y: y + f * (ny - y), z: z + f * (nz - z),
+          v: Math.hypot(vx + f * (nvx - vx), vy + f * (nvy - vy), vz + f * (nvz - vz)), t: t + f * dt };
+        ti++;
+      }
+      x = nx; y = ny; z = nz; vx = nvx; vy = nvy; vz = nvz; t += dt;
+      if (x > maxX + 1) break;
+    }
+    return out;
+  }
+
+  // V0 justerad för krutets temperatur
+  // V0 vid referenstemperatur: kalibrerad om den finns, annars kartong justerad för piplängd
+  function barrelAdj(prof) {
+    const b = +prof.barrelMm, t = +prof.testBarrelMm;
+    if (!(b > 0 && t > 0)) return 0;
+    const perInch = prof.v0PerInch ?? 6;
+    return (b - t) / 25.4 * perInch;
+  }
+  function baseV0(prof) { return prof.v0Cal || (prof.v0 + barrelAdj(prof)); }
+  function v0At(prof, tempC) {
+    const base = baseV0(prof);
+    return base + (prof.tempSens || 0) * (tempC - (prof.refTemp ?? 15));
+  }
+
+  // Bestäm pipans vinkel så att träffen hamnar på inskjutningspunkten (vid inskjutningsförhållanden)
+  function zeroAngle(prof) {
+    const sh = prof.sightHeightMm / 1000;
+    const target = sh + (prof.zeroOffsetCm || 0) / 100;
+    const zt = prof.zeroTemp ?? 15;
+    const base = { v0: v0At(prof, zt), bc: prof.bc, model: prof.model, tempC: zt,
+      pressureHpa: prof.zeroPressure ?? 1013.25, rh: 50, windSpeed: 0, windClock: 12 };
+    let ang = 0.001;
+    for (let i = 0; i < 8; i++) {
+      const r = simulate({ ...base, angle: ang }, [prof.zeroM])[prof.zeroM];
+      const err = target - r.y;
+      ang += err / prof.zeroM;
+      if (Math.abs(err) < 1e-6) break;
+    }
+    return ang;
+  }
+
+  /* Huvudfunktion: lösning vid avstånden under aktuella förhållanden.
+     Returnerar per avstånd: path (m, + = över siktlinjen), drift (m, + = höger),
+     elevMoa/elevMrad (korrektion uppåt, +), windMoa/windMrad (korrektion åt höger, +), v, t, energy */
+  function solve(prof, cond, distances, opts = {}) {
+    const ang = opts.angle ?? zeroAngle(prof);
+    const v0 = opts.v0 ?? v0At(prof, cond.tempC);
+    const sh = prof.sightHeightMm / 1000;
+    const pts = simulate({ v0, bc: prof.bc, model: prof.model, angle: ang, tempC: cond.tempC,
+      pressureHpa: cond.pressureHpa, rh: cond.rh, windSpeed: cond.windSpeed, windClock: cond.windClock, inclineDeg: cond.inclineDeg || 0 }, distances);
+    const massKg = (prof.weightGr || 0) * 0.00006479891;
+    const res = {};
+    for (const D of distances) {
+      const p = pts[D];
+      if (!p) { res[D] = null; continue; }
+      const path = p.y - sh;
+      const elevRad = Math.atan2(-path, D);
+      const windRad = Math.atan2(-p.z, D);
+      res[D] = { D, path, drift: p.z, elevMoa: elevRad / MOA_RAD, elevMrad: elevRad * 1000,
+        windMoa: windRad / MOA_RAD, windMrad: windRad * 1000, v: p.v, t: p.t,
+        energy: 0.5 * massKg * p.v * p.v, v0 };
+    }
+    return res;
+  }
+
+  // Klick för en vinkel (i scopets enhet) med klickvärde och kalibreringsfaktor
+  function toClicks(r, prof) {
+    const unitVal = prof.clickUnit === 'MRAD' ? 1 : 1;
+    const per = prof.clickValue * (prof.clickFactor || 1);
+    const elev = prof.clickUnit === 'MRAD' ? r.elevMrad : r.elevMoa;
+    const wind = prof.clickUnit === 'MRAD' ? r.windMrad : r.windMoa;
+    return { elev: elev / per * unitVal, wind: wind / per * unitVal };
+  }
+
+  /* Kalibrering: hitta V0 så att beräknad bana ger observerad höjd (path, m) på avståndet D.
+     Returnerar ny V0 vid referenstemperatur (v0Cal). */
+  function calibrateV0(prof, cond, D, observedPath) {
+    const ang = zeroAngle(prof);
+    // Zero-vinkeln beror på V0 — om användaren skjutit in med samma ammo ska zero gälla även med ny V0.
+    // Därför räknar vi om zero-vinkeln för varje kandidat-V0.
+    const f = (v0ref) => {
+      const p = { ...prof, v0Cal: v0ref };
+      return solve(p, cond, [D])[D].path - observedPath;
+    };
+    const cur = baseV0(prof);
+    let lo = cur * 0.6, hi = cur * 1.4;
+    let flo = f(lo), fhi = f(hi);
+    if (flo * fhi > 0) return null;          // utanför rimligt intervall
+    for (let i = 0; i < 50; i++) {
+      const mid = (lo + hi) / 2, fm = f(mid);
+      if (Math.abs(fm) < 1e-5) { lo = hi = mid; break; }
+      if (fm * flo < 0) { hi = mid; } else { lo = mid; flo = fm; }
+    }
+    void ang;
+    return (lo + hi) / 2;
+  }
+
+  return { baseV0, barrelAdj, simulate, solve, zeroAngle, toClicks, calibrateV0, v0At, airDensity, speedOfSound, windVector, MOA_RAD };
+})();
+
+
+</script>
+<script>
+"use strict";
+const APP_VERSION = "4.9";
+const RESET_TEMP = -5; // "normal" temperatur vid nollställning
+const KEY = "klick.ballistik.v1";
+
+/* ---------- klickvärden ---------- */
+const CLICKS = [
+  { id: "moa25", label: "¼ MOA", unit: "MOA", val: 0.25, short: "¼ MOA" },
+  { id: "moa125", label: "⅛ MOA", unit: "MOA", val: 0.125, short: "⅛ MOA" },
+  { id: "moa5", label: "½ MOA", unit: "MOA", val: 0.5, short: "½ MOA" },
+  { id: "mrad1", label: "0,1 mrad (1 cm/100 m)", unit: "MRAD", val: 0.1, short: "1 cm/100 m" },
+  { id: "mrad05", label: "0,05 mrad (0,5 cm/100 m)", unit: "MRAD", val: 0.05, short: "0,5 cm/100 m" },
+  { id: "custom", label: "Annat…", unit: "MOA", val: 0.25, short: "" }
+];
+
+/* ---------- viltslag och träffzon ("håll mitt i") ----------
+   Förval är försiktiga uppskattningar av vitala zonens diameter i rent sidoskott.
+   Älg/kronvilt: 23 cm som i finska skjutprovet. Rådjur: 15 cm. Fågel: egen bedömning (liten kropp). */
+const GAME = [
+  { id: "", name: "Inget valt", cm: 0 },
+  { id: "tjader", name: "Tjäder", cm: 10 },
+  { id: "orre", name: "Orre", cm: 7 },
+  { id: "radjur", name: "Rådjur", cm: 15 },
+  { id: "alg", name: "Älg", cm: 23 },
+  { id: "kron", name: "Kronvilt / dovvilt", short: "Kronvilt", cm: 23 },
+  { id: "egen", name: "Egen storlek…", cm: 10 },
+];
+const ZONE_MARGIN = 0.2; // 20 % säkerhetsmarginal mot zonkanten
+const zoneTol = (z) => Math.round(z.cm / 2 * (1 - ZONE_MARGIN) * 10) / 10; // tillåten avvikelse ± cm
+const tolTxt = (z) => fmt(zoneTol(z), zoneTol(z) % 1 ? 1 : 0);
+function zoneOf(p) {
+  if (!p.game) return null;
+  const g = GAME.find((x) => x.id === p.game); if (!g) return null;
+  const cm = p.game === "egen" ? (+p.zoneCm || 0) : g.cm;
+  return cm > 0 ? { name: p.game === "egen" ? "Zon" : (g.short || g.name), cm } : null;
+}
+// Avståndsintervall där kulan håller sig inom ±zon/2 från siktpunkten (med aktuella förhållanden)
+const rangeTxt = (r) => r.from <= 25 ? `upp till ${r.to} m` : `${r.from}–${r.to} m`;
+// Gemensam kontroll: träffen (höjd och sida tillsammans) ska rymmas i cirkeln
+const inZone = (pathCm, driftCm, z) => Math.hypot(pathCm, driftCm) <= zoneTol(z);
+const windTxt = (c) => c.windSpeed > 0 ? ` · ${c.windSpeed} m/s kl ${hourTxt(c.windClock)}` : "";
+function holdCenterRange(p, c, z) {
+  const ds = []; for (let d = 10; d <= 400; d++) ds.push(d);
+  const r = Ballistics.solve(p, c, ds); let from = null, to = null; // med aktuell vind
+  for (const d of ds) { const ok = r[d] && inZone(r[d].path * 100, r[d].drift * 100, z); if (ok) { if (from === null) from = d; to = d; } else if (from !== null) break; }
+  return from === null ? null : { from, to };
+}
+
+/* ---------- tips (ⓘ) i profilen ---------- */
+function showTip(title, html) {
+  document.querySelectorAll(".tippop").forEach((x) => x.remove());
+  const d = document.createElement("div"); d.className = "tippop";
+  d.innerHTML = `<h3>${esc(title)}</h3><div>${html}</div><button class="btn wide">OK</button>`;
+  const close = () => { d.remove(); document.removeEventListener("pointerdown", outside, true); };
+  const outside = (e) => { if (!d.contains(e.target)) close(); };
+  d.querySelector("button").onclick = close;
+  document.body.appendChild(d);
+  setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+}
+const TIPS = {
+  sightHeightMm: "Avståndet mellan pipans mitt och kikarens mitt. Mät med skjutmått strax framför tornet: <b>A</b> = kikarens undersida → slutstyckets ovansida, <b>B</b> = kikarens ovansida → slutstyckets undersida. Siktehöjd = (A + B) / 2. Vanligt med kikarsikte: 40–55 mm.",
+  barrelMm: "Stäng slutstycket och för ner en rensstång eller rak pinne genom mynningen tills den tar emot slutstyckets front. Markera vid mynningen och mät. Står också ofta i vapnets papper eller på tillverkarens hemsida (t.ex. 510, 570, 620 mm). Justerar V0 bara om provpipans längd är ifylld under Avancerat.",
+  zeroM: "Avståndet där vapnet träffar där du siktar utan att vrida tornet. Vanligast 100 m. Mät avståndet till tavlan om du är osäker – några meter fel spelar liten roll.",
+  zeroOffsetCm: (p) => {
+    const q = { ...p, zeroOffsetCm: 4 }, ds = [];
+    for (let d = 10; d <= 350; d++) ds.push(d);
+    const r = solveAt(q, ds); let max = 0;
+    for (const d of ds) { if (!r[d]) break; if (Math.abs(r[d].path * 100) <= 5) max = d; else if (d > q.zeroM) break; }
+    return `Om vapnet är inskjutet att träffa högt eller lågt på inskjutningsavståndet. Skriv <b>+3</b> för 3 cm högt, <b>−3</b> (eller -3) för 3 cm lågt, <b>0</b> för mitt i.<br><br>` +
+      `<b>Tips för drevjakt:</b> många skjuter in några cm högt på 100 m, ofta +3–4 cm. Då ligger kulan nära siktpunkten över ett längre avstånd, så du kan sikta mitt i utan att fundera på avståndet. ` +
+      (max > q.zeroM ? `Med den här profilen ger <b>+4 cm på ${q.zeroM} m</b> att kulan håller sig inom ±5 cm från siktpunkten ut till cirka <b>${max} m</b>.` : "");
+  },
+  clickId: "Står på tornet (t.ex. \"1 click = ¼ MOA\" eller \"1 cm/100 m\") eller i kikarens manual. ¼ MOA ≈ 0,73 cm på 100 m. 0,1 mrad = 1 cm på 100 m.",
+  v0: "Utgångshastighet. Står på kartongen, t.ex. \"v0 810 m/s\". Kalibreringen räknar senare fram ditt vapens verkliga V0.",
+  bc: "Ballistisk koefficient – hur bra kulan behåller farten. Står på kartongen eller på tillverkarens hemsida, t.ex. \"BC G1 0,532\".",
+  model: "Står det bara \"BC\" är det nästan alltid G1. G7 anges mest för långa matchkulor. Välj den som står vid siffran.",
+  weightGr: "Står på kartongen i grain (gr) eller gram (g). 1 g = 15,43 gr. Används bara för att visa energi – påverkar inte klicken.",
+  zeroTemp: "Temperaturen när du senast kontrollerade inskjutningen. Används för att räkna rätt när det är varmare eller kallare.",
+  clickFactor: "1 = tornet flyttar exakt vad det ska. Mät med tornetest på 100 m: skjut, vrid 40 klick upp, skjut igen. Faktor = uppmätt avstånd mellan grupperna ÷ förväntat (¼ MOA: 29,1 cm, 0,1 mrad: 40 cm).",
+  testBarrelMm: "Pipan som tillverkaren mätte V0 i. Står ibland i katalogen eller på hemsidan (ofta 600–660 mm). Okänd? Lämna tomt – kalibreringen ger ändå rätt V0.",
+  v0PerInch: "Hur mycket V0 ändras per tum (25 mm) pipa. Tester visar ca 4–7 m/s per tum. 6 är en bra tumregel.",
+  tempSens: "Hur mycket V0 ändras per grad. Tillverkarna anger det sällan; 0,5 m/s per °C är en uppskattning. Kalibrera både kallt och varmt för exakt värde.",
+  refTemp: "Temperaturen som kartongens V0 gäller vid. Branschstandard är oftast 21 °C.",
+  badge: "Kort text i rutan bredvid namnet, t.ex. 6.5 eller .308.",
+  game: "Appen visar då hur långt du kan sikta mitt i utan att klicka. Kulan får avvika högst 80 % av zonens halva diameter – resten är marginal för din spridning och felbedömt avstånd. Förvalen är försiktiga uppskattningar av vitala zonen i rent sidoskott: <b>älg/kronvilt 23 cm</b> (samma som finska skjutprovet), <b>rådjur 15 cm</b>, <b>tjäder 10 cm</b>, <b>orre 7 cm</b>. Snett skott eller djur i rörelse = mindre zon. Välj \"Egen storlek\" för annat.",
+};
+
+/* ---------- standarddata ---------- */
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function defaultProfiles() {
+  return [{
+    id: uid(), name: "Tikka T3x 6,5 CM", badge: "6.5", ammoName: "Sako Range 144 gr FMJ",
+    weightGr: 144, bc: 0.532, model: "G1", v0: 810, v0Cal: null, refTemp: 15, tempSens: 0.5,
+    sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: 570, testBarrelMm: null, v0PerInch: 6,
+    clickId: "moa25", clickUnit: "MOA", clickValue: 0.25, clickFactor: 1, reticle: "MOA", game: "tjader",
+    cals: [], note: "Data från kartongen: BC G1 0,532, V0 810 m/s. Kartongens bantabell (inskjutning 150 m) stämmer med appen vid siktehöjd 45 mm. Mät din egen siktehöjd."
+  }, {
+    id: uid(), name: ".308 Win (fyll i din ammo)", badge: ".308", ammoName: "Exempel: Sako TRG Precision 174 gr",
+    weightGr: 174, bc: 0.467, model: "G1", v0: 800, v0Cal: null, refTemp: 15, tempSens: 0.5,
+    sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
+    clickId: "moa25", clickUnit: "MOA", clickValue: 0.25, clickFactor: 1, reticle: "MOA", game: "alg",
+    cals: [], note: "Exempeldata från Sakos katalog. Byt till den ammo du faktiskt skjuter."
+  }];
+}
+function defaultState() {
+  const profiles = defaultProfiles();
+  return {
+    profiles, active: profiles[0].id,
+    cond: { tempC: -5, pressureHpa: 1013, rh: 50, windSpeed: 0, windClock: 3 },
+    distance: 200, mode: "dial", maxDist: 350, distStep: 5, tableStep: 25
+  };
+}
+
+/* ---------- lagring ---------- */
+let S;
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { S = Object.assign(defaultState(), JSON.parse(raw)); return; } } catch (e) {}
+  S = defaultState();
+}
+// Migrering: byt gammal Sako Range-data (från återförsäljare) mot kartongens data
+function migrate() {
+  if (S.theme === "tonad") S.theme = "standard";
+  if (S.darkTheme === "tonad") S.darkTheme = "standard";
+  if (S.theme === "enfargad") S.theme = "blagul";
+  if (S.darkTheme === "enfargad") S.darkTheme = "blagul";
+  if (S.cond && S.cond.windClock % 1.5) S.cond.windClock = Math.round(S.cond.windClock / 1.5) * 1.5 % 12 || 12; // klockan har 8 lägen
+  for (const p of S.profiles || []) {
+    if (p.ammoName === "Sako Range 144 gr FMJ" && p.bc === 0.675 && p.v0 === 820 && !p.v0Cal) {
+      p.bc = 0.532; p.v0 = 810;
+      p.note = "Data från kartongen: BC G1 0,532, V0 810 m/s. Kartongens bantabell (inskjutning 150 m) stämmer med appen vid siktehöjd 45 mm. Mät din egen siktehöjd.";
+    }
+  }
+}
+function save() { S.lastUsed = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+load();
+migrate();
+S.mode = "dial";
+S.cond.windSpeed = 0; // vinden nollställs alltid när appen öppnas
+// Nytt pass: har appen inte använts på 6 timmar nollställs väder och avstånd (profil, kalibrering och tema sparas)
+const NEW_SESSION_H = 6;
+const newSession = S.lastUsed && (Date.now() - S.lastUsed) > NEW_SESSION_H * 3600e3;
+if (newSession) { S.cond.tempC = RESET_TEMP; S.cond.windClock = 3; S.distance = Math.round(prof().zeroM || 100); } // avstånd = inskjutningsavståndet
+if (S.maxDist === 300) S.maxDist = 350;
+
+/* ---------- hjälpare ---------- */
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => Number(n).toLocaleString("sv-SE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (v, fb) => { const n = parseFloat(String(v).replace(",", ".").replace(/[−–]/g, "-").replace(/\s/g, "")); return isFinite(n) ? n : fb; };
+const GR2G = 0.06479891;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function prof() { return S.profiles.find((p) => p.id === S.active) || S.profiles[0]; }
+function clickShort(p) {
+  const c = CLICKS.find((c) => c.id === p.clickId);
+  if (c && c.id !== "custom") return c.short;
+  return fmt(p.clickValue, 3).replace(/,?0+$/, "") + " " + (p.clickUnit === "MRAD" ? "mrad" : "MOA");
+}
+function cond() { return S.cond; }
+function toast(msg, undoFn) {
+  document.querySelectorAll(".toast").forEach((x) => x.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  if (undoFn) {
+    const b = document.createElement("button"); b.className = "undo"; b.textContent = "Ångra";
+    b.onclick = () => { undoFn(); t.remove(); }; t.appendChild(b);
+  }
+  document.body.appendChild(t); setTimeout(() => t.remove(), undoFn ? 5000 : 2200);
+}
+// "KALIBRERAD 2026-11-26" (datum från senaste kalibreringen)
+function calBadge(p, short) {
+  if (!p.v0Cal) return "";
+  const d = (p.cals && p.cals[0] && p.cals[0].date) || "";
+  return `<span class="calib">${short ? "KAL" : "KALIBRERAD"}${d ? " " + esc(d) : ""}</span>`;
+}
+$("tbProfBtn").onclick = () => pickProfile();
+function altHtml(label, val, unit, desc) {
+  return `<div class="al">${label}</div><div class="av">${val}${unit ? `<small>${unit}</small>` : ""}</div><div class="ad">${desc}</div>`;
+}
+// "Insk. 100 m mitt i" / "Insk. 100 m +3 cm"
+function zeroText(p) {
+  const o = +p.zeroOffsetCm || 0;
+  return `Insk. ${p.zeroM}m ${o === 0 ? "mitt i" : (o > 0 ? "+" : "−") + fmt(Math.abs(o), Math.abs(o) % 1 ? 1 : 0) + " cm"}`;
+}
+function rdUnit(p) { return p.reticle === "MRAD" ? "mrad" : "MOA"; }
+
+/* ---------- visualiseringar ---------- */
+// Avståndsskala 0 → max med markör, och "sikta mitt i"-sträckan om vilt är valt
+function renderScale(p) {
+  const max = Math.min(300, S.maxDist), pct = (d) => Math.max(0, Math.min(100, d / max * 100)); // skalan går till 300 m, + når längre
+  const z = zoneOf(p), zr = z ? holdCenterRange(p, cond(), z) : null;
+  let h = '<div class="trk">';
+  if (zr) h += `<div class="zone" style="left:${pct(zr.from)}%;width:${pct(zr.to) - pct(zr.from)}%"></div>`;
+  h += `<div class="fill" style="width:${pct(S.distance)}%"></div>`;
+  h += `<div class="mk" style="left:${pct(S.distance)}%"></div></div><div class="lbls"><span style="left:0">0</span>`;
+  for (let d = 100; d < max; d += 100) h += `<span style="left:${pct(d)}%">${d}</span>`;
+  $("dScale").innerHTML = h + `<span style="left:100%">${max}</span></div>`;
+}
+// Vind sett uppifrån: skytt nederst, mål överst, pilar från vindens klockslag, kulbanan böjs av
+// Höjd sedd från sidan: skytt till vänster, mål till höger, kulbanan faller under siktlinjen
+function elevViz(pathCm) {
+  const dy = Math.abs(pathCm) < 0.5 ? 0 : -Math.sign(pathCm) * Math.min(20, 5 + Math.abs(pathCm) / 3);
+  const ey = 33 + dy;
+  return `<svg viewBox="0 0 92 66"><path d="M12 33H76" class="aim"/>
+    <path d="M85 12V54" class="board"/>
+    <circle cx="85" cy="33" r="7" class="tg"/><circle cx="85" cy="33" r="2.2" class="tgd"/>
+    <path d="M12 35Q46 ${dy > 0 ? 22 : 30} 79 ${ey}" class="bp"/><circle cx="80" cy="${ey}" r="3" class="bpd"/>
+    <path d="M2 27l9 6-9 6z" class="sh"/></svg>`;
+}
+// Vind sett uppifrån: skytt nederst, mål överst, pilar från vindens klockslag, kulbanan böjs av
+function windViz(clock, speed, driftCm) {
+  const cx = 38, cy = 34, th = clock * Math.PI / 6;
+  const dx = driftCm === 0 ? 0 : Math.sign(driftCm) * Math.min(20, 5 + Math.abs(driftCm) / 2);
+  let g = `<circle cx="38" cy="8" r="6.5" class="tg"/><circle cx="38" cy="8" r="2.2" class="tgd"/>
+    <path d="M38 55V16" class="aim"/><path d="M38 55Q38 28 ${38 + dx} 13" class="bp"/>
+    <path d="M32.5 63l5.5-7 5.5 7z" class="sh"/>`;
+  if (speed > 0) {
+    const ux = Math.sin(th), uy = -Math.cos(th); // från centrum mot vindens källa
+    const px = -uy, py = ux;
+    for (const o of [-7, 7]) {
+      const sx = cx + ux * 36 + px * o, sy = cy + uy * 30 + py * o, ex = cx + ux * 15 + px * o, ey = cy + uy * 13 + py * o;
+      const a = Math.atan2(ey - sy, ex - sx), hx = (k) => (ex - 6 * Math.cos(a + k)).toFixed(1), hy = (k) => (ey - 6 * Math.sin(a + k)).toFixed(1);
+      g += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}M${hx(0.6)} ${hy(0.6)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${hx(-0.6)} ${hy(-0.6)}" class="wa"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 76 66">${g}</svg>`;
+}
+
+/* ---------- beräkning ---------- */
+function solveAt(p, distances, c = cond()) {
+  try { return Ballistics.solve(p, c, distances); } catch (e) { console.error(e); return {}; }
+}
+
+/* ---------- vyer ---------- */
+function show(v) {
+  for (const s of ["shot", "table", "prof", "more"]) $("v-" + s).classList.toggle("hidden", s !== v);
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  if (v === "table") renderTable();
+  if (v === "prof") renderProfiles();
+  if (v === "more") renderMore();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => show(b.dataset.v));
+
+/* Avståndsskalan: tryck eller dra för att välja avstånd (steg som −/+) */
+(function () {
+  const el = $("dScale"); let down = false;
+  const pick = (e) => {
+    const r = el.querySelector(".trk").getBoundingClientRect();
+    const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const max = Math.min(300, S.maxDist), st = S.distStep || 5, d = Math.max(10, Math.min(max, Math.round(f * max / st) * st));
+    if (d !== S.distance) { S.distance = d; render(); }
+  };
+  el.onpointerdown = (e) => { down = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} pick(e); };
+  el.onpointermove = (e) => { if (down) pick(e); };
+  el.onpointerup = el.onpointercancel = () => { if (down) { down = false; save(); } };
+})();
+
+/* ---------- vindklocka ---------- */
+function buildClock() {
+  const svg = $("clock");
+  // Stora tårtbitar (30°) som tryckytor, stora siffror bara på 12/3/6/9, prickar för övriga
+  let h = '<circle cx="100" cy="100" r="97" style="fill:var(--face);stroke:var(--line)" stroke-width="2"/><g id="secG"></g>';
+  for (let i = 1.5; i <= 12; i += 1.5) {
+    const a = i * Math.PI / 6, x = 100 + 74 * Math.sin(a), y = 100 - 74 * Math.cos(a);
+    h += i % 3 === 0
+      ? `<text class="hmaj" data-h="${i}" x="${x}" y="${y + 13}" text-anchor="middle">${i}</text>`
+      : `<circle class="hmin" data-h="${i}" cx="${x}" cy="${y}" r="6"/>`;
+  }
+  h += '<g id="selG"></g><g id="arrowG"></g>';
+  svg.innerHTML = h;
+  // Hela klockan är tryckyta: tryck eller dra med fingret runt – närmaste klockslag väljs
+  const pick = (e) => {
+    const r = svg.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < r.width * 0.1) return;
+    const hh = (Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360) / 45) % 8) * 1.5 || 12; // 8 lägen à 45°
+    if (hh !== S.cond.windClock) { S.cond.windClock = hh; save(); render(); }
+  };
+  let down = false;
+  svg.onpointerdown = (e) => { down = true; try { svg.setPointerCapture(e.pointerId); } catch (_) {} pick(e); };
+  svg.onpointermove = (e) => { if (down) pick(e); };
+  svg.onpointerup = svg.onpointercancel = () => { down = false; };
+}
+// "1½" för halvtimmarna
+const hourTxt = (c) => c % 1 ? `${Math.floor(c) || 12}½` : `${c}`;
+function windDesc(clock) {
+  const c = clock % 12;
+  if (c === 0) return "rakt emot";
+  if (c === 6) return "rakt bakifrån";
+  if (c === 3 || c === 9) return "full sidvind";
+  if (c % 1) return "snett – ca 70 % sidvind";
+  if ([2, 4, 8, 10].includes(c)) return "nästan full sidvind";
+  return "halv sidvind";
+}
+function renderClock() {
+  const c = S.cond.windClock;
+  const a = c * Math.PI / 6, a0 = a - Math.PI / 12, a1 = a + Math.PI / 12;
+  const P = (ang, rr) => `${(100 + rr * Math.sin(ang)).toFixed(1)},${(100 - rr * Math.cos(ang)).toFixed(1)}`;
+  $("secG").innerHTML = "";
+  const x = 100 + 74 * Math.sin(a), y = 100 - 74 * Math.cos(a);
+  $("selG").innerHTML = `<circle cx="${x}" cy="${y}" r="26" class="selc"/><text x="${x}" y="${y + (c % 1 ? 8 : 11)}" text-anchor="middle" class="selt" style="font-size:${c % 1 ? 22 : 32}px">${hourTxt(c)}</text>`;
+  $("clock").querySelectorAll(".hmaj").forEach((t) => t.style.visibility = +t.dataset.h === c ? "hidden" : "");
+  // Pil från valt klockslag, genom mitten, mot motsatt sida: varifrån vinden kommer och vart den blåser
+  // Vindpust: tre streck från vindens klockslag tvärs över, med lockar där vinden blåser vidare
+  let deg = Math.atan2(Math.cos(a), -Math.sin(a)) * 180 / Math.PI; // färdriktning
+  const flip = Math.abs(deg) > 90 ? " scale(1,-1)" : ""; // lockarna alltid uppåt på skärmen
+  const dim = S.cond.windSpeed > 0 ? "" : ' opacity="0.35"';
+  $("arrowG").innerHTML = `<g${dim} transform="translate(100 100) rotate(${deg.toFixed(1)})${flip}" class="gust">
+    <path d="M-44 0H30M20 -9L31 0L20 9" stroke-width="5.5"/>
+    <path d="M-32 -11H6a5 5 0 1 0-5-5" stroke-width="3.5"/>
+    <path d="M-28 11H10a5 5 0 1 1-5 5" stroke-width="3.5"/></g>`;
+  $("windLbl").textContent = `kl ${hourTxt(c)}`;
+}
+
+/* ---------- huvudrendering (Skjut) ---------- */
+function render() {
+  const p = prof();
+  $("pBadge").textContent = p.badge || "•";
+  $("pName").innerHTML = esc(p.name) + calBadge(p);
+  $("pSub").innerHTML = `<span class="sa">${esc(p.ammoName)}</span><span class="sz">${zeroText(p)} · ${esc(clickShort(p))}</span>`;
+  if (document.activeElement !== $("wIn")) $("wIn").value = S.cond.windSpeed;
+  if (document.activeElement !== $("tIn")) $("tIn").value = S.cond.tempC;
+  // avstånd
+  if (document.activeElement !== $("dVal")) $("dVal").value = S.distance;
+  const chips = [100, 125, 150, 175, 200, 225, 250, 275].filter((d) => d <= S.maxDist);
+  $("dChips").innerHTML = chips.map((d) => `<button class="chip ${d === S.distance ? "on" : ""}" data-d="${d}">${d}</button>`).join("");
+  $("dChips").querySelectorAll(".chip").forEach((b) => b.onclick = () => { S.distance = +b.dataset.d; save(); render(); });
+  renderClock();
+
+  const D = S.distance;
+  const res = solveAt(p, [D])[D];
+  if (!res) { $("eVal").textContent = "–"; return; }
+  const ck = Ballistics.toClicks(res, p);
+  const angU = p.clickUnit === "MRAD" ? "mrad" : "MOA";
+  const elevAng = p.clickUnit === "MRAD" ? res.elevMrad : res.elevMoa;
+  const windAng = p.clickUnit === "MRAD" ? res.windMrad : res.windMoa;
+  const pathCm = res.path * 100, driftCm = res.drift * 100;
+  const eClicks = Math.round(ck.elev), wClicks = Math.round(ck.wind);
+  const hold = false; // klick och "eller håll" visas alltid tillsammans
+
+  // höjd
+  $("elevUnit").textContent = hold ? (p.reticle === "none" ? "cm i målet" : rdUnit(p) + " i riktmedlet") : clickShort(p) + " / klick";
+  if (!hold) {
+    const up = eClicks >= 0;
+    $("eArrow").textContent = eClicks === 0 ? "●" : (up ? "▲" : "▼");
+    $("eVal").textContent = Math.abs(eClicks);
+    $("eUnit").innerHTML = eClicks === 0 ? "KLICK<br>LIGGER MITT I" : `KLICK<br>${up ? "UPP" : "NER"}`;
+    $("eSub").innerHTML = "";
+    const z = zoneOf(p);
+    const zoneOk = z && inZone(pathCm, S.cond.windSpeed > 0 ? driftCm : 0, z);
+    if (zoneOk) {
+      // Inom träffzonen: man kan sikta mitt i utan att klicka
+      $("eAlt").innerHTML = altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", Math.abs(pathCm) < 0.5 ? `inom ±${tolTxt(z)} cm` : `kulan ${fmt(Math.abs(pathCm), 1)} cm ${pathCm < 0 ? "lågt" : "högt"}`);
+      $("eAlt").classList.add("inzone");
+    } else {
+      $("eAlt").classList.remove("inzone");
+      $("eAlt").innerHTML = Math.abs(pathCm) < 0.5 ? "" : altHtml("eller håll", fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm",
+        (pathCm < 0 ? "över" : "under") + (S.cardAng ? ` · ${fmt(Math.abs(elevAng), 1)} ${angU}` : ""));
+    }
+  } else {
+    const over = pathCm < 0;
+    $("eArrow").textContent = Math.abs(pathCm) < 0.5 ? "●" : (over ? "▲" : "▼");
+    $("eVal").textContent = fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0);
+    $("eUnit").innerHTML = Math.abs(pathCm) < 0.5 ? "CM<br>MITT I" : `CM<br>${over ? "ÖVER" : "UNDER"}`;
+    const rd = p.reticle === "MRAD" ? res.elevMrad : res.elevMoa;
+    $("eSub").innerHTML = p.reticle === "none"
+      ? `Sikta ${fmt(Math.abs(pathCm), 1)} cm ${over ? "över" : "under"} träffpunkten`
+      : `= <b>${fmt(Math.abs(rd), 1)} ${rdUnit(p)}</b> i riktmedlet`;
+    $("eAlt").innerHTML = eClicks === 0 ? "" : altHtml("eller vrid", Math.abs(eClicks), "", `klick ${eClicks > 0 ? "upp" : "ner"}`);
+  }
+  $("elevCard").classList.toggle("zero", hold ? Math.abs(pathCm) < 0.5 : eClicks === 0);
+
+  renderScale(p);
+  // sida
+  $("windUnit").textContent = $("elevUnit").textContent;
+  const calm = S.cond.windSpeed === 0 || Math.abs(driftCm) < 0.3;
+  $("windCard").classList.remove("hidden"); // alltid på plats – sidan får inte hoppa när vind läggs in
+  $("windCard").classList.toggle("zero", calm);
+  $("calmRow").classList.add("hidden"); // ingen extra rad när det är vindstilla – vind/temp syns längre ner
+  $("wViz").innerHTML = windViz(S.cond.windClock, S.cond.windSpeed, calm ? 0 : driftCm);
+  $("eViz").innerHTML = elevViz(pathCm);
+  requestAnimationFrame(() => { for (const id of ["wViz", "eViz"]) { const v = $(id); v.style.visibility = v.offsetWidth < 34 ? "hidden" : ""; } }); // för trångt → dölj hellre än krympa
+  if (calm) {
+    $("wArrow").textContent = ""; $("wVal").textContent = "0";
+    $("wUnit").innerHTML = S.cond.windSpeed === 0 ? "INGEN<br>VIND" : "INGEN<br>SIDVIND";
+    $("wAlt").innerHTML = ""; $("wAlt").classList.remove("inzone"); $("wSub").innerHTML = S.mode === "hold" ? "&nbsp;" : ""; // samma höjd som med vind
+  } else {
+    const goRight = driftCm < 0; // kulan driver vänster → korrigera höger
+    if (!hold) {
+      $("wArrow").textContent = wClicks === 0 ? "●" : (goRight ? "▶" : "◀");
+      $("wVal").textContent = Math.abs(wClicks);
+      $("wUnit").innerHTML = `KLICK<br>${goRight ? "HÖGER" : "VÄNSTER"}`;
+      $("wSub").innerHTML = "";
+      const zw = zoneOf(p);
+      if (zw && inZone(pathCm, driftCm, zw)) {
+        // Inom träffzonen i sidled: man kan sikta mitt i utan att hålla för vinden
+        $("wAlt").innerHTML = altHtml(`${esc(zw.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", `kulan ${fmt(Math.abs(driftCm), 1)} cm ${goRight ? "vänster" : "höger"}`);
+        $("wAlt").classList.add("inzone");
+      } else {
+        $("wAlt").classList.remove("inzone");
+        $("wAlt").innerHTML = altHtml("eller håll", fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm", (goRight ? "höger" : "vänster") + (S.cardAng ? ` · ${fmt(Math.abs(windAng), 1)} ${angU}` : ""));
+      }
+    } else {
+      $("wArrow").textContent = goRight ? "▶" : "◀";
+      $("wVal").textContent = fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0);
+      $("wUnit").innerHTML = `CM<br>${goRight ? "HÖGER" : "VÄNSTER"}`;
+      const rd = p.reticle === "MRAD" ? res.windMrad : res.windMoa;
+      $("wSub").innerHTML = p.reticle === "none" ? "Håll in i vinden" : `= <b>${fmt(Math.abs(rd), 1)} ${rdUnit(p)}</b> in i vinden`;
+      $("wAlt").innerHTML = wClicks === 0 ? "" : altHtml("eller vrid", Math.abs(wClicks), "", `klick ${goRight ? "höger" : "vänster"}`);
+    }
+  }
+  $("footInfo").textContent = `V0 ${fmt(res.v0)} m/s vid ${S.cond.tempC} °C · ${fmt(res.v)} m/s vid målet · flygtid ${fmt(res.t, 2)} s${p.weightGr ? ` · ${fmt(res.energy)} J` : ""}`;
+}
+
+/* ---------- händelser Skjut ---------- */
+// Byte av profil: nytt vapen = ny situation → vind 0 och avstånd = profilens inskjutningsavstånd
+function setActive(id) {
+  if (id === S.active) return;
+  S.active = id; S.cond.windSpeed = 0; S.cond.windClock = 3;
+  S.distance = Math.min(S.maxDist, Math.round(prof().zeroM || 100));
+}
+$("wxReset").onclick = () => {
+  const prev = { w: S.cond.windSpeed, t: S.cond.tempC };
+  S.cond.windSpeed = 0; S.cond.tempC = RESET_TEMP; save(); render();
+  toast(`Nollställt: 0 m/s · ${RESET_TEMP} °C`, () => { S.cond.windSpeed = prev.w; S.cond.tempC = prev.t; save(); render(); });
+};
+$("calmRow").onclick = () => $("wxCard").scrollIntoView({ behavior: "smooth", block: "center" });
+$("profBtn").onclick = () => pickProfile();
+$("dVal").onfocus = () => $("dVal").select();
+$("dVal").onchange = (e) => { S.distance = Math.max(10, Math.min(S.maxDist, Math.round(num(e.target.value, S.distance)))); save(); e.target.blur(); render(); };
+$("dVal").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
+// Håll inne −/+ för att ändra snabbt: först ett steg, efter 0,4 s upprepning, efter 1,5 s snabbare
+function holdRepeat(el, fn) {
+  let timer = null, t0 = 0;
+  const tick = () => { fn(); render(); const fast = Date.now() - t0 > 1500; timer = setTimeout(tick, fast ? 45 : 110); };
+  const stop = () => { if (timer !== null) { clearTimeout(timer); timer = null; save(); } };
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    e.preventDefault(); stop(); t0 = Date.now(); fn(); render();
+    timer = setTimeout(tick, 400);
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, stop));
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); render(); save(); } });
+}
+holdRepeat($("dMinus"), () => { S.distance = Math.max(25, S.distance - S.distStep); });
+holdRepeat($("dPlus"), () => { S.distance = Math.min(S.maxDist, S.distance + S.distStep); });
+holdRepeat($("wMinus"), () => { S.cond.windSpeed = Math.max(0, Math.round(S.cond.windSpeed) - 1); });
+holdRepeat($("wPlus"), () => { S.cond.windSpeed = Math.min(25, Math.round(S.cond.windSpeed) + 1); });
+holdRepeat($("tMinus"), () => { S.cond.tempC = Math.max(-40, S.cond.tempC - 1); });
+holdRepeat($("tPlus"), () => { S.cond.tempC = Math.min(45, S.cond.tempC + 1); });
+$("wIn").onchange = (e) => { S.cond.windSpeed = Math.max(0, Math.min(25, Math.round(num(e.target.value, 0)))); save(); render(); };
+
+$("tIn").onchange = (e) => { S.cond.tempC = Math.round(Math.max(-40, Math.min(45, num(e.target.value, 15)))); save(); render(); };
+[$("wIn"), $("tIn")].forEach((i) => i.onfocus = () => i.select());
+
+/* ---------- sheet ---------- */
+function openSheet(html, onMount) {
+  const root = $("sheetRoot");
+  root.innerHTML = `<div class="sheet"><div class="box">${html}</div></div>`;
+  const sh = root.firstChild;
+  sh.onclick = (e) => { if (e.target === sh) closeSheet(); };
+  if (onMount) onMount(sh);
+}
+function closeSheet() { $("sheetRoot").innerHTML = ""; }
+
+function pickProfile() {
+  openSheet(`<h2>Välj profil</h2><div class="plist">${S.profiles.map((p) => `
+    <button class="item ${p.id === S.active ? "on" : ""}" data-id="${p.id}" style="width:100%;text-align:left">
+      <div class="badge">${esc(p.badge || "•")}</div>
+      <div style="min-width:0"><div class="t">${esc(p.name)}${calBadge(p, true)}</div><div class="small mut">${esc(p.ammoName)} · ${clickShort(p)}</div></div>
+    </button>`).join("")}</div>
+    <button class="btn wide" id="goProf">Hantera profiler</button>`, (sh) => {
+    sh.querySelectorAll(".item").forEach((b) => b.onclick = () => { const ch = b.dataset.id !== S.active; setActive(b.dataset.id); save(); closeSheet(); if (ch) toast(`${prof().name} · vind 0 · ${S.distance} m`); render(); if (!$("v-table").classList.contains("hidden")) renderTable(); });
+    sh.querySelector("#goProf").onclick = () => { closeSheet(); show("prof"); };
+  });
+}
+
+/* ---------- kalibrering ---------- */
+$("calBtn").onclick = () => openCalibrate();
+function openCalibrate() {
+  const p = prof(), D = S.distance, c = cond();
+  const res = solveAt(p, [D])[D];
+  const appClicks = Math.round(Ballistics.toClicks(res, p).elev);
+  const uncalRes = solveAt({ ...p, v0Cal: null }, [D])[D];
+  const uncalClicks = Math.round(Ballistics.toClicks(uncalRes, p).elev);
+  const per = p.clickValue * (p.clickFactor || 1);
+  const toRad = (units) => p.clickUnit === "MRAD" ? units / 1000 : units * Ballistics.MOA_RAD;
+  const clickCm = Math.tan(toRad(per)) * D * 100;
+  const shortWarn = D < 150
+    ? `<div class="note warn">Du står på ${D} m. På kort håll påverkar V0 nästan inte träffläget – ett fel här beror oftast på inskjutningen eller siktehöjden. Kalibrera helst på 200–300 m.</div>` : "";
+  openSheet(`
+    <h2>Kalibrera på ${D} m</h2>
+    <div class="small mut">${esc(p.name)} · ${esc(p.ammoName)} · ${c.tempC} °C</div>
+    <div class="note">Fyll i hur många klick du hade och var gruppens mitt hamnade. Appen räknar då fram vilken utgångshastighet (V0) ditt vapen egentligen har och rättar alla avstånd.</div>
+    ${shortWarn}
+    <div class="field"><label>Klick jag hade inställt (upp, ner = minus)</label>
+      <div class="step"><button id="kdMinus" aria-label="Färre klick">−</button><div class="mid"><input id="dialIn" inputmode="numeric" value="${appClicks}"><span>klick</span></div><button id="kdPlus" aria-label="Fler klick">+</button></div>
+      <span class="hint">Förifyllt med appens värde nu (${appClicks}).${uncalClicks !== appClicks ? ` Okalibrerat var <b>${uncalClicks}</b> – <button class="linkbtn" id="useUncal">använd det</button>` : ""}</span></div>
+    <div class="field"><label>Gruppens mitt hamnade</label>
+      <div class="seg" id="hlSeg"><button data-h="low">↓ Lågt</button><button data-h="mid">● Mitt i</button><button data-h="high">↑ Högt</button></div>
+      <div class="row hidden" id="cmRow" style="margin-top:8px;align-items:center"><input id="cmIn" inputmode="decimal" placeholder="t.ex. 1,9" style="flex:1;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:18px"><span class="mut" id="cmLbl" style="flex:none">cm lågt</span></div>
+      <span class="hint">Mät bara i höjdled (rakt upp/ner), inte snett. Använd snittet av alla skott. 1 klick ≈ ${fmt(clickCm, 1)} cm på ${D} m.</span></div>
+    <div class="note" id="calOut">Välj var gruppen hamnade.</div>
+    <div class="row"><button class="btn" style="flex:1" id="calCancel">Avbryt</button><button class="btn pri" style="flex:2" id="calSave" disabled>Spara kalibrering</button></div>
+  `, (sh) => {
+    let hl = null, result = null;
+    const q = (s) => sh.querySelector(s);
+    const setSave = (ok, txt) => { q("#calSave").disabled = !ok; q("#calSave").style.opacity = ok ? 1 : 0.45; q("#calSave").textContent = txt || "Spara kalibrering"; };
+    const calc = () => {
+      result = null; setSave(false);
+      if (!hl) { q("#calOut").textContent = "Välj var gruppen hamnade."; return; }
+      const dialed = num(q("#dialIn").value, appClicks);
+      let off = 0;
+      if (hl !== "mid") {
+        const cm = num(q("#cmIn").value, NaN);
+        if (!isFinite(cm) || cm < 0) { q("#calOut").textContent = "Fyll i hur många cm gruppens mitt satt " + (hl === "low" ? "lågt." : "högt."); return; }
+        off = (hl === "high" ? 1 : -1) * cm / 100;
+      }
+      const obsPath = off - Math.tan(toRad(dialed * per)) * D;
+      const before = Ballistics.baseV0(p);
+      const v = Ballistics.calibrateV0(p, c, D, obsPath);
+      if (!v) { q("#calOut").innerHTML = "Kunde inte få ihop det med en rimlig V0 (±40 %). Kontrollera inskjutning, siktehöjd och klickvärde i profilen."; return; }
+      const diffCm = (obsPath - res.path) * 100;
+      const diff = v - before, pct = diff / before * 100;
+      result = { v, before, dialed, hl, cm: q("#cmIn").value };
+      if (Math.abs(diffCm) < clickCm / 2) {
+        q("#calOut").innerHTML = `<b>Appen stämmer redan.</b> Skillnaden mot beräkningen är bara ${fmt(Math.abs(diffCm), 1)} cm – mindre än ett halvt klick. Ingen kalibrering behövs.`;
+        setSave(true, "Spara ändå"); return;
+      }
+      let warn = "";
+      if (Math.abs(pct) > 8) warn = `<br><span style="color:var(--warn)">Stor ändring (${fmt(pct, 1)} %). Rimligt är oftast inom ±5 %. Dubbelkolla inskjutning, siktehöjd och att tornet följer klicken.</span>`;
+      q("#calOut").innerHTML = `Ny V0: <b class="acc">${fmt(v)} m/s</b> (vid ${p.refTemp ?? 15} °C) · tidigare ${fmt(before)} m/s · ändring ${diff >= 0 ? "+" : ""}${fmt(diff)} m/s${warn}`;
+      setSave(true);
+    };
+    sh.querySelectorAll("#hlSeg button").forEach((b) => b.onclick = () => {
+      hl = b.dataset.h; sh.querySelectorAll("#hlSeg button").forEach((x) => x.classList.toggle("on", x === b));
+      q("#cmRow").classList.toggle("hidden", hl === "mid");
+      q("#cmLbl").textContent = hl === "high" ? "cm högt" : "cm lågt";
+      if (hl !== "mid") q("#cmIn").focus();
+      calc();
+    });
+    q("#cmIn").oninput = calc; q("#dialIn").oninput = calc;
+    q("#kdMinus").onclick = () => { q("#dialIn").value = num(q("#dialIn").value, 0) - 1; calc(); };
+    q("#kdPlus").onclick = () => { q("#dialIn").value = num(q("#dialIn").value, 0) + 1; calc(); };
+    const uu = q("#useUncal"); if (uu) uu.onclick = () => { q("#dialIn").value = uncalClicks; calc(); };
+    q("#calCancel").onclick = closeSheet;
+    q("#calSave").onclick = () => {
+      if (!result) return;
+      p.v0Cal = Math.round(result.v * 10) / 10;
+      p.cals = p.cals || [];
+      p.cals.unshift({ date: new Date().toISOString().slice(0, 10), D, tempC: c.tempC,
+        input: (result.hl === "mid" ? "mitt i" : `${result.cm} cm ${result.hl === "high" ? "högt" : "lågt"}`) + ` med ${result.dialed} klick`,
+        before: Math.round(result.before), after: Math.round(result.v) });
+      save(); closeSheet(); render(); toast("Kalibrerad – V0 " + fmt(result.v) + " m/s");
+    };
+    calc();
+  });
+}
+
+/* ---------- tabell ---------- */
+// cm avrundat till närmaste 0,5 – utan decimal när den är 0
+function cmHalf(v, abs = false) {
+  let r = Math.round(v * 2) / 2; if (abs) r = Math.abs(r); if (r === 0) r = 0;
+  return `${fmt(r, r % 1 ? 1 : 0)}<span class="cmu"> cm</span>`;
+}
+function renderTable() {
+  const p = prof(), c = cond(), step = S.tableStep;
+  document.querySelectorAll("#stepSeg button").forEach((b) => b.classList.toggle("on", +b.dataset.s === step));
+  $("tbBadge").textContent = p.badge || "•";
+  $("tbProf").innerHTML = esc(p.name) + calBadge(p);
+  $("tbCond").textContent = `${p.ammoName} · ${c.tempC} °C · ${c.pressureHpa} hPa · ${zeroText(p)} · ${clickShort(p)}/klick · V0 ${fmt(Ballistics.v0At(p, c.tempC))} m/s`;
+  const ds = []; for (let d = 50; d <= S.maxDist; d += step) ds.push(d);
+  if (!ds.includes(p.zeroM) && p.zeroM <= S.maxDist) { ds.push(p.zeroM); ds.sort((a, b) => a - b); }
+  const res = solveAt(p, ds, { ...c, windSpeed: 0 });
+  const z = zoneOf(p), zr = z ? holdCenterRange(p, c, z) : null;
+  $("zoneBar").classList.toggle("hidden", !z);
+  if (z) $("zoneBar").innerHTML = zr
+    ? `<b>✓ Sikta mitt i: ${rangeTxt(zr)}</b><span>${esc(z.name)} ${z.cm} cm · kulan inom ±${tolTxt(z)} cm (20 % marginal) · ${c.tempC} °C${windTxt(c)}</span>`
+    : `<b>Kulan håller sig inte inom ±${tolTxt(z)} cm</b><span>Kontrollera inskjutningen.</span>`;
+  // Vindkolumn: med vind inlagd i Skjut visas hela klick för just den vinden, annars cm per 1 m/s full sidvind
+  const hasWind = c.windSpeed > 0 && Math.abs(Math.sin(c.windClock * Math.PI / 6)) > 0.2;
+  const REF_WIND = 2; // standard sidvind i tabellen när ingen vind är inlagd
+  const wres = solveAt(p, ds, hasWind ? c : { ...c, windSpeed: REF_WIND, windClock: 9 });
+  const u = p.clickUnit === "MRAD" ? "mrad" : "MOA";
+  const wHead = hasWind ? `Vind<br>${c.windSpeed} m/s kl ${hourTxt(c.windClock)}` : `Sidvind<br>${REF_WIND} m/s`;
+  const showAng = !!S.tblAng;
+  let h = `<thead><tr><th>Avst</th><th class="thk">Klick<br>upp</th>${showAng ? `<th>${u}</th>` : ""}<th>Fall</th><th class="thw">${wHead}</th></tr></thead><tbody>`;
+  for (const d of ds) {
+    const r = res[d], w = wres[d]; if (!r) continue;
+    const ck = Ballistics.toClicks(r, p), wk = Ballistics.toClicks(w, p);
+    const e = Math.round(ck.elev);
+    const ang = p.clickUnit === "MRAD" ? r.elevMrad : r.elevMoa;
+    let wCell;
+    if (hasWind) {
+      const wc = Math.round(wk.wind); // + = vrid höger
+      wCell = `<span class="wk">${wc === 0 ? "" : wc > 0 ? "→" : "←"}${Math.abs(wc)} kl</span><br><span class="wcm">${cmHalf(w.drift * 100, true)}</span>`;
+    } else {
+      wCell = `<span class="wk">${Math.abs(Math.round(wk.wind))} kl</span><br><span class="wcm">${cmHalf(w.drift * 100, true)}</span>`;
+    }
+    const inz = zr && d >= zr.from && d <= zr.to;
+    h += `<tr class="${d === S.distance ? "hl" : ""} ${inz ? "inz" : ""}"><td class="num">${d} m${inz ? ' <span class="ok">✓</span>' : ""}</td><td class="k">${e > 0 ? "↑" : e < 0 ? "↓" : ""}${Math.abs(e)}</td>${showAng ? `<td>${fmt(ang, 2)}</td>` : ""}<td>${cmHalf(r.path * 100)}</td><td>${wCell}</td></tr>`;
+  }
+  $("tbl").innerHTML = h + "</tbody>";
+}
+document.querySelectorAll("#stepSeg button").forEach((b) => b.onclick = () => { S.tableStep = +b.dataset.s; save(); renderTable(); });
+
+/* ---------- profiler ---------- */
+function renderProfiles() {
+  $("plist").innerHTML = S.profiles.map((p) => `
+    <div class="item ${p.id === S.active ? "on" : ""}">
+      <div class="badge">${esc(p.badge || "•")}</div>
+      <div style="flex:1;min-width:0"><div class="t">${esc(p.name)}${calBadge(p, true)}</div>
+        <div class="small mut">${esc(p.ammoName)}<br>V0 ${fmt(Ballistics.baseV0(p))} m/s · BC ${fmt(p.bc, 3)} ${p.model} · ${clickShort(p)}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn" data-a="edit" data-id="${p.id}" style="padding:8px 12px">Ändra</button>
+        ${p.id !== S.active ? `<button class="btn ghost" data-a="use" data-id="${p.id}" style="padding:8px 12px">Använd</button>` : ""}
+      </div>
+    </div>`).join("");
+  $("plist").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    if (b.dataset.a === "use") { setActive(b.dataset.id); save(); renderProfiles(); render(); }
+    else editProfile(b.dataset.id);
+  });
+}
+$("newProf").onclick = () => newProfileWizard();
+function newProfileWizard() {
+  const I = (id, label, ph, mode = "text", hint = "") => `<div class="field"><label>${label}</label><input id="${id}" ${mode === "text" ? "" : `inputmode="${mode}"`} placeholder="${ph}">${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
+  openSheet(`
+    <h2>Ny profil</h2>
+    <div class="small mut">Bara det viktigaste nu – allt annat kan du finjustera senare under Ändra.</div>
+    <fieldset><legend>Vapen</legend>
+      ${I("nwName", "Namn", "t.ex. Sako 85 .308")}
+      <div class="field"><label>Ett klick ändrar</label><select id="nwClick">${CLICKS.filter((c) => c.id !== "custom").map((c) => `<option value="${c.id}">${c.label}</option>`).join("")}</select><span class="hint">Står på tornet eller i kikarens manual. Annat värde? Välj under Ändra efteråt.</span></div>
+      ${I("nwZero", "Inskjuten på (m)", "100", "numeric", "Där vapnet träffar mitt i.")}
+    </fieldset>
+    <fieldset><legend>Ammo – från kartongen</legend>
+      ${I("nwAmmo", "Namn", "t.ex. Sako Range 168 gr")}
+      <div class="grid2">
+        ${I("nwV0", "V0 (m/s)", "t.ex. 800", "numeric")}
+        <div class="field"><label>BC</label><div class="row" style="gap:6px"><input id="nwBc" inputmode="decimal" placeholder="t.ex. 0,45" style="flex:1;min-width:0"><select id="nwModel" style="width:74px;flex:none"><option>G1</option><option>G7</option></select></div><span class="hint">Står bara "BC"? Då är det G1.</span></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Jakt <span class="opt">valfritt</span></legend>
+      <div class="field"><label>Jagar främst</label><select id="nwGame">${GAME.filter((g) => g.id !== "egen").map((g) => `<option value="${g.id}">${g.name}${g.cm ? ` – träffzon ${g.cm} cm` : ""}</option>`).join("")}</select><span class="hint">${""}Då visar appen hur långt du kan sikta mitt i utan att klicka.</span></div>
+    </fieldset>
+    <div class="note">Siktehöjd sätts till 45 mm (vanligt med kikarsikte). Mät och ändra under Ändra om din skiljer sig.</div>
+    <div class="row"><button class="btn" style="flex:1" id="nwCancel">Avbryt</button><button class="btn pri" style="flex:2" id="nwCreate">Skapa profil</button></div>
+  `, (sh) => {
+    const q = (x) => sh.querySelector(x);
+    q("#nwCancel").onclick = closeSheet;
+    q("#nwCreate").onclick = () => {
+      const name = q("#nwName").value.trim(), ammo = q("#nwAmmo").value.trim();
+      const v0 = num(q("#nwV0").value, NaN), bc = num(q("#nwBc").value, NaN), zero = num(q("#nwZero").value, 100);
+      const cl = CLICKS.find((c) => c.id === q("#nwClick").value);
+      let err = "";
+      if (!name) err = "Ge vapnet ett namn.";
+      else if (!(v0 > 150 && v0 < 1500)) err = "Fyll i V0 från kartongen (m/s).";
+      else if (!(bc > 0.05 && bc < 1.5)) err = "Fyll i BC från kartongen (t.ex. 0,45).";
+      else if (!(zero >= 10 && zero <= 500)) err = "Inskjutningsavståndet verkar orimligt.";
+      if (err) { alertNote(sh, err); return; }
+      const np = { id: uid(), name, badge: autoBadge(name + " " + ammo), ammoName: ammo || "Ammo", weightGr: null,
+        bc, model: q("#nwModel").value, v0, v0Cal: null, refTemp: 21, tempSens: 0.5,
+        sightHeightMm: 45, zeroM: zero, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
+        clickId: cl.id, clickUnit: cl.unit, clickValue: cl.val, clickFactor: 1, reticle: cl.unit, game: q("#nwGame").value, cals: [], note: "" };
+      S.profiles.push(np); setActive(np.id); save(); closeSheet(); renderProfiles(); render();
+      toast("Profil skapad och vald");
+    };
+  });
+}
+// Kort etikett från namnet: "6,5 CM" → 6.5, ".308 Win" → .308
+function autoBadge(txt) {
+  const m = String(txt).match(/\.\d{2,3}\b|\b\d{1,2}[.,]\d{1,2}(?=x|\b)|\b\d{2}-\d{2}\b|\b\d{3}\b/i);
+  if (m) { const b = m[0].replace(",", "."); return /^\d{3}$/.test(b) ? "." + b : b; }
+  return String(txt).trim().slice(0, 3).toUpperCase() || "•";
+}
+
+function editProfile(id, isNew) {
+  const p = S.profiles.find((x) => x.id === id); if (!p) return;
+  // ⓘ-knapp med tips om hur man tar reda på värdet
+  const I = (k) => TIPS[k] ? `<button type="button" class="infob" data-tip="${k}" aria-label="Tips">i</button>` : "";
+  const TIP = () => "";
+  const F = (k, label, hint = "", type = "decimal", val) =>
+    `<div class="field"><label>${label}${I(k)}</label><input data-k="${k}" inputmode="${type}" value="${esc(val ?? p[k] ?? "")}">${hint ? `<span class="hint">${hint}</span>` : ""}${TIP(k)}</div>`;
+  const T = (k, label, hint = "") =>
+    `<div class="field"><label>${label}${I(k)}</label><input data-k="${k}" data-t="text" value="${esc(p[k] ?? "")}">${hint ? `<span class="hint">${hint}</span>` : ""}${TIP(k)}</div>`;
+  const signed = (v) => (v > 0 ? "+" : "") + (v ?? 0);
+  const OPT = "";
+  const V = '<span class="opt">valfritt</span>';
+  const wu = p.weightUnit === "g" ? "g" : "gr";
+  const wVal = p.weightGr ? (wu === "g" ? +(p.weightGr * GR2G).toFixed(2) : p.weightGr) : "";
+  const cals = (p.cals || []).map((c) => `<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)">${c.date} · ${c.D} m · ${c.tempC} °C · ${esc(c.input)} → V0 ${c.before} → <b>${c.after}</b> m/s</div>`).join("") || '<div class="small mut">Ingen kalibrering ännu.</div>';
+  openSheet(`
+    <h2>${isNew ? "Ny profil" : "Ändra profil"}</h2>
+    ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+    <fieldset><legend>Vapen</legend>
+      ${T("name", "Namn")}
+      <div class="grid2">
+        ${F("sightHeightMm", "Siktehöjd (mm)", V + " tomt = 45 mm", "decimal")}
+        ${F("barrelMm", "Piplängd (mm)", V, "numeric")}
+        ${F("zeroM", "Inskjuten på (m)", "", "numeric")}
+        ${F("zeroOffsetCm", "Träffläge där (cm)", V + " +3 = högt, −3 = lågt", "text", signed(p.zeroOffsetCm))}
+      </div>
+    </fieldset>
+    <fieldset><legend>Kikarsikte</legend>
+      <div class="field"><label>Ett klick ändrar${I("clickId")}</label><select data-k="clickId">${CLICKS.map((c) => `<option value="${c.id}" ${c.id === p.clickId ? "selected" : ""}>${c.label}</option>`).join("")}</select>${TIP("clickId")}</div>
+      <div class="grid2 ${p.clickId === "custom" ? "" : "hidden"}" id="customClick">
+        ${F("clickValue", "Klickvärde")}
+        <div class="field"><label>Enhet</label><select data-k="clickUnit"><option value="MOA" ${p.clickUnit === "MOA" ? "selected" : ""}>MOA</option><option value="MRAD" ${p.clickUnit === "MRAD" ? "selected" : ""}>mrad</option></select></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Ammo</legend>
+      ${T("ammoName", "Namn", V)}
+      <div class="grid2">
+        ${F("v0", "V0 (m/s)", "", "numeric")}
+        ${F("bc", "BC")}
+        <div class="field"><label>BC-typ${I("model")}</label><select data-k="model"><option ${p.model === "G1" ? "selected" : ""}>G1</option><option ${p.model === "G7" ? "selected" : ""}>G7</option></select>${TIP("model")}</div>
+        <div class="field"><label>Kulvikt${OPT}${I("weightGr")}</label><div class="row" style="gap:6px"><input data-k="weightGr" inputmode="decimal" value="${wVal}" style="flex:1;min-width:0"><select data-k="weightUnit" style="width:70px;flex:none"><option value="gr" ${wu === "gr" ? "selected" : ""}>gr</option><option value="g" ${wu === "g" ? "selected" : ""}>g</option></select></div><span class="hint">${V}</span>${TIP("weightGr")}</div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Jakt ${V}</legend>
+      <div class="field"><label>Jagar främst${OPT}${I("game")}</label><select data-k="game">${GAME.map((g) => `<option value="${g.id}" ${g.id === (p.game || "") ? "selected" : ""}>${g.name}${g.cm && g.id !== "egen" ? ` – träffzon ${g.cm} cm` : ""}</option>`).join("")}</select></div>
+      <div class="${p.game === "egen" ? "" : "hidden"}" id="zoneRow">${F("zoneCm", "Träffzon, diameter (cm)", "", "decimal")}</div>
+      <div class="small" id="zoneInfo" style="margin-top:2px"></div>
+    </fieldset>
+    <details class="adv"><summary>Avancerade inställningar <span class="opt">valfritt</span></summary>
+      <div class="advsub">Inskjutning &amp; torn</div>
+      <div class="grid2">
+        ${F("zeroTemp", "Temp vid inskjutning (°C)", "", "numeric")}
+        ${F("clickFactor", "Klickfaktor")}
+      </div>
+      <div class="advsub">Piplängd – justera kartongens V0</div>
+      <div class="grid2">
+        ${F("testBarrelMm", "Provpipans längd (mm)", "", "numeric")}
+        ${F("v0PerInch", "Fartändring per tum (m/s)")}
+      </div>
+      <div class="advsub">Temperatur</div>
+      <div class="grid2">
+        ${F("tempSens", "Temp-känslighet (m/s per °C)")}
+        ${F("refTemp", "V0 gäller vid (°C)", "", "numeric")}
+      </div>
+      <div class="advsub">Övrigt</div>
+      <div class="grid2">
+        ${T("badge", "Kort etikett")}
+      </div>
+    </details>
+    <fieldset><legend>Kalibrering</legend>
+      <div class="small" id="calInfo"></div>
+      <div style="margin:6px 0 10px">${cals}</div>
+      ${p.v0Cal ? '<button class="btn danger wide" id="resetCal">Återställ till kartongens V0</button>' : ""}
+    </fieldset>
+    <div class="small mut" id="autoSaved" style="text-align:center;margin:4px 0 8px">Ändringar sparas direkt.</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn danger" id="delP">Ta bort</button>
+      <button class="btn" id="dupP">Duplicera</button>
+      <button class="btn pri" style="flex:1" id="saveP">Klar</button>
+    </div>
+  `, (sh) => {
+    const sel = sh.querySelector('[data-k="clickId"]');
+    sel.onchange = () => sh.querySelector("#customClick").classList.toggle("hidden", sel.value !== "custom");
+    const adv = sh.querySelector("details.adv");
+
+    const calInfo = () => {
+      sh.querySelector("#calInfo").innerHTML = p.v0Cal ? `Kalibrerad V0: <b class="acc">${fmt(p.v0Cal)} m/s</b> (kartong ${fmt(p.v0)})`
+        : Ballistics.barrelAdj(p) ? `V0 som används: <b class="acc">${fmt(Ballistics.baseV0(p))} m/s</b> = kartong ${fmt(p.v0)} ${Ballistics.barrelAdj(p) < 0 ? "−" : "+"} ${fmt(Math.abs(Ballistics.barrelAdj(p)))} för piplängden`
+        : "Använder V0 från kartongen" + (p.barrelMm && !p.testBarrelMm ? " (fyll i provpipans längd under Avancerat för att justera för din pipa)." : ".");
+    };
+    calInfo();
+    const zoneInfo = () => {
+      const z = zoneOf(p), el = sh.querySelector("#zoneInfo");
+      if (!z) { el.innerHTML = '<span class="mut">Välj vilt så visar appen hur långt du kan sikta mitt i utan att klicka.</span>'; return; }
+      const r = holdCenterRange(p, cond(), z);
+      el.innerHTML = r ? `<span style="color:var(--blue);font-weight:700">Sikta mitt i (±${tolTxt(z)} cm): ${rangeTxt(r)}</span> <span class="mut">vid ${cond().tempC} °C${windTxt(cond())}</span>` : '<span class="mut">Kulan håller sig inte inom zonen – kontrollera inskjutningen.</span>';
+    };
+    zoneInfo();
+    sh.querySelector('[data-k="game"]').addEventListener("change", (e) => sh.querySelector("#zoneRow").classList.toggle("hidden", e.target.value !== "egen"));
+    const collect = () => {
+      const o = {};
+      sh.querySelectorAll("[data-k]").forEach((el) => {
+        const k = el.dataset.k;
+        if (el.tagName === "SELECT" || el.dataset.t === "text") o[k] = el.value.trim();
+        else if (k === "weightGr") { const v = num(el.value, NaN); const g = sh.querySelector('[data-k="weightUnit"]').value === "g"; o[k] = v > 0 ? (g ? v / GR2G : v) : null; }
+        else if (k === "zeroOffsetCm") o[k] = num(el.value, 0);
+        else if (["barrelMm", "testBarrelMm"].includes(k)) { const v = num(el.value, NaN); o[k] = v > 0 ? v : null; }
+        else if (k === "sightHeightMm" || k === "zoneCm") o[k] = num(el.value, NaN);
+        else o[k] = num(el.value, p[k]);
+      });
+      const c = CLICKS.find((x) => x.id === o.clickId);
+      if (c && c.id !== "custom") { o.clickUnit = c.unit; o.clickValue = c.val; }
+      if (!(o.bc > 0.05 && o.bc < 1.5)) return "BC verkar orimligt (" + o.bc + ").";
+      if (!(o.v0 > 150 && o.v0 < 1500)) return "V0 verkar orimligt.";
+      if (!(o.zeroM >= 10 && o.zeroM <= 500)) return "Inskjutningsavstånd verkar orimligt.";
+      if (!(o.sightHeightMm > 0)) o.sightHeightMm = 45; // tomt = standard 45 mm
+      if (!(o.sightHeightMm > 0 && o.sightHeightMm < 150)) return "Siktehöjd verkar orimlig.";
+      if (o.game === "egen" && !(o.zoneCm > 0)) o.zoneCm = 10;
+      if (!(o.clickValue > 0)) return "Klickvärde saknas.";
+      if (!(o.clickFactor > 0.5 && o.clickFactor < 1.5)) return "Klickfaktor verkar orimlig (normalt 0,9–1,1).";
+      const ammoChanged = ["v0", "bc", "model"].some((k) => String(o[k]) !== String(p[k])); // kulvikten påverkar inte banan
+      Object.assign(p, o);
+      if (ammoChanged && p.v0Cal) { p.v0Cal = null; p.cals = []; toast("Ammo-data ändrad – kalibreringen nollställd"); }
+      return null;
+    };
+    // Autospara: varje ändrat fält sparas direkt och Skjut/Tabell räknas om
+    const autosave = () => {
+      const err = collect();
+      const n = sh.querySelector(".errnote");
+      if (err) { alertNote(sh, err + " Ändringen sparas inte förrän värdet är rimligt."); return false; }
+      if (n) n.remove();
+      save(); render(); calInfo(); zoneInfo();
+      const a = sh.querySelector("#autoSaved"); a.textContent = "Sparat ✓"; clearTimeout(a._t); a._t = setTimeout(() => a.textContent = "Ändringar sparas direkt.", 1500);
+      return true;
+    };
+    // Byte gr ⇄ g räknar om siffran i fältet (före autospar)
+    const wuSel = sh.querySelector('[data-k="weightUnit"]'), wIn = sh.querySelector('[data-k="weightGr"]');
+    let lastWu = wuSel.value;
+    wuSel.addEventListener("change", () => {
+      const v = num(wIn.value, NaN);
+      if (v > 0) wIn.value = wuSel.value === "g" ? +(v * GR2G).toFixed(2) : +(v / GR2G).toFixed(1);
+      lastWu = wuSel.value;
+    });
+    // ⓘ visar/döljer tipset
+    sh.querySelectorAll(".infob").forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); showTip(b.closest(".field").querySelector("label").firstChild.textContent, typeof TIPS[b.dataset.tip] === "function" ? TIPS[b.dataset.tip](p) : TIPS[b.dataset.tip]); });
+    // Träffläge visas med tecken (+3 / −3)
+    const zo = sh.querySelector('[data-k="zeroOffsetCm"]');
+    zo.addEventListener("change", () => { const v = num(zo.value, 0); zo.value = (v > 0 ? "+" : "") + v; });
+    sh.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", autosave));
+    sh.querySelector("#saveP").onclick = () => { if (!autosave()) return; closeSheet(); renderProfiles(); render(); };
+    // Stängs arket genom att trycka utanför: spara först
+    sh.onclick = (e) => { if (e.target === sh) { autosave(); closeSheet(); renderProfiles(); render(); } };
+    sh.querySelector("#dupP").onclick = () => {
+      const err = collect(); if (err) { alertNote(sh, err); return; }
+      const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = p.name + " (kopia)"; c.v0Cal = null; c.cals = [];
+      S.profiles.push(c); save(); closeSheet(); editProfile(c.id);
+    };
+    sh.querySelector("#delP").onclick = () => {
+      if (S.profiles.length <= 1) { alertNote(sh, "Du måste ha minst en profil."); return; }
+      if (!confirmInline(sh, "#delP", "Tryck igen för att ta bort")) return;
+      S.profiles = S.profiles.filter((x) => x.id !== p.id);
+      if (S.active === p.id) setActive(S.profiles[0].id);
+      save(); closeSheet(); renderProfiles(); render();
+    };
+    const rc = sh.querySelector("#resetCal");
+    if (rc) rc.onclick = () => { if (!confirmInline(sh, "#resetCal", "Tryck igen för att återställa")) return; p.v0Cal = null; p.cals = []; save(); closeSheet(); editProfile(p.id); render(); };
+  });
+}
+function alertNote(sh, msg) {
+  let n = sh.querySelector(".errnote");
+  if (!n) { n = document.createElement("div"); n.className = "note warn errnote"; sh.querySelector(".box").appendChild(n); }
+  n.textContent = msg; n.scrollIntoView({ behavior: "smooth" });
+}
+function confirmInline(sh, sel, txt) {
+  const b = sh.querySelector(sel);
+  if (b.dataset.armed) return true;
+  b.dataset.armed = "1"; b.textContent = txt; return false;
+}
+
+/* ---------- mer ---------- */
+function offlineStatus() {
+  const framed = window.self !== window.top;
+  const okHost = location.protocol === "https:" || location.hostname === "localhost";
+  if (framed || !okHost || !("serviceWorker" in navigator))
+    return '<b style="color:var(--warn)">Fungerar inte utan nät här.</b> Den här versionen körs inuti Claude. Öppna appen från din egen adress och lägg den på hemskärmen – då fungerar den utan täckning.';
+  if (navigator.serviceWorker.controller)
+    return '<b class="acc">✓ Klar för offline.</b> Appen fungerar utan täckning. Tips: lägg den på hemskärmen (webbläsarens meny → "Lägg till på startskärmen").';
+  return 'Förbereder offline… Ladda om sidan en gång med nät, så sparas appen i telefonen.';
+}
+const THEMES = [
+  { id: "standard", name: "Standard", desc: "Grafit – färg bara på svaret", bg: "#111315", c: ["#2b1f12", "#ff8a1f", "#16252f", "#8fc8ec"], fg: "#f1f3f5" },
+  { id: "blagul", name: "Blå-gul", desc: "Tonade rutor i blått och gult", bg: "#0d141d", c: ["#33290f", "#dfb54c", "#14273d", "#82a8d4"], fg: "#e7ecf3" },
+  { id: "dag", name: "Dagsljus", desc: "Ljust – bäst i sol och snö", bg: "#e9eef4", c: ["#fff7e2", "#ecf3fc", "#9c6c00"], fg: "#0d1929" },
+  { id: "natt", name: "Natt", desc: "Utan rutor, dämpat ljus", bg: "#04070b", c: ["#0b1119", "#c39b40", "#6a8cb4"], fg: "#cfd6df" },
+];
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+// Snabbväxling i skjutvyn: dagsljus ⇄ senast valda mörka tema
+function toggleDay() {
+  const cur = S.theme || "standard";
+  if (cur === "dag") S.theme = S.darkTheme || "standard";
+  else { S.darkTheme = cur; S.theme = "dag"; }
+  save(); applyTheme(); if (!$("v-more").classList.contains("hidden")) renderThemes();
+}
+function applyTheme() {
+  const t = S.theme || "standard";
+  const day = t === "dag";
+  $("dayBtn").innerHTML = (day ? MOON : SUN) + `<small>${day ? "MÖRK" : "DAG"}</small>`;
+  if (t === "standard") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const th = THEMES.find((x) => x.id === t) || THEMES[0];
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = th.bg;
+}
+function renderThemes() {
+  $("themeList").innerHTML = THEMES.map((t) => `<button class="themebtn ${(S.theme || "standard") === t.id ? "on" : ""}" data-t="${t.id}" style="background:${t.bg};color:${t.fg}">
+    <div class="sw">${t.c.map((c) => `<i style="background:${c}"></i>`).join("")}</div><b>${t.name}</b><span>${t.desc}</span></button>`).join("");
+  $("themeList").querySelectorAll(".themebtn").forEach((b) => b.onclick = () => { S.theme = b.dataset.t; if (S.theme !== "dag") S.darkTheme = S.theme; save(); applyTheme(); renderThemes(); });
+}
+function renderMore() {
+  renderThemes();
+  $("offStatus").innerHTML = offlineStatus();
+  $("sPress").value = S.cond.pressureHpa; $("sRh").value = S.cond.rh; $("sMax").value = S.maxDist; $("sStep").value = S.distStep;
+  $("verInfo").textContent = "Version " + APP_VERSION;
+  $("sAng").checked = !!S.tblAng; $("sCardAng").checked = !!S.cardAng;
+}
+$("sPress").onchange = (e) => { S.cond.pressureHpa = Math.max(800, Math.min(1080, num(e.target.value, 1013))); save(); render(); renderMore(); };
+$("sRh").onchange = (e) => { S.cond.rh = Math.max(0, Math.min(100, num(e.target.value, 50))); save(); render(); renderMore(); };
+$("sMax").onchange = (e) => { S.maxDist = Math.max(100, Math.min(1000, Math.round(num(e.target.value, 300) / 25) * 25)); S.distance = Math.min(S.distance, S.maxDist); save(); render(); renderMore(); };
+$("sCardAng").onchange = (e) => { S.cardAng = e.target.checked; save(); render(); };
+$("sAng").onchange = (e) => { S.tblAng = e.target.checked; save(); renderTable(); };
+$("sStep").onchange = (e) => { S.distStep = Math.max(1, Math.min(50, Math.round(num(e.target.value, 5)))); save(); render(); renderMore(); };
+$("expBtn").onclick = () => {
+  const data = JSON.stringify({ app: "klick-ballistik", version: 1, profiles: S.profiles }, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "ballistik-profiler-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+};
+function exportText() { return JSON.stringify({ app: "klick-ballistik", version: 1, profiles: S.profiles }); }
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(exportText()); toast("Kopierat – klistra in i t.ex. ett sms"); }
+  catch (e) { openSheet(`<h2>Kopiera texten</h2><textarea rows="8" style="width:100%">${esc(exportText())}</textarea><button class="btn wide" style="margin-top:10px" id="cl">Stäng</button>`, (sh) => { sh.querySelector("textarea").select(); sh.querySelector("#cl").onclick = closeSheet; }); }
+};
+function importData(d) {
+  if (!d || !Array.isArray(d.profiles)) throw 0;
+  let n = 0;
+  for (const p of d.profiles) { if (typeof p.bc !== "number" || typeof p.v0 !== "number") continue; p.id = uid(); S.profiles.push(p); n++; }
+  save(); render(); toast(n + " profil(er) importerade");
+}
+$("pasteBtn").onclick = () => openSheet(`<h2>Klistra in profiler</h2><textarea rows="8" style="width:100%" placeholder="Klistra in texten här"></textarea><div class="row" style="margin-top:10px"><button class="btn" style="flex:1" id="pc">Avbryt</button><button class="btn pri" style="flex:2" id="pi">Lägg till</button></div>`, (sh) => {
+  sh.querySelector("#pc").onclick = closeSheet;
+  sh.querySelector("#pi").onclick = () => { try { importData(JSON.parse(sh.querySelector("textarea").value)); closeSheet(); } catch (e) { alertNote(sh, "Texten gick inte att läsa."); } };
+});
+$("impBtn").onclick = () => $("impFile").click();
+$("impFile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    importData(JSON.parse(await f.text()));
+  } catch (err) { toast("Kunde inte läsa filen"); }
+  e.target.value = "";
+};
+
+$("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
+if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
+/* ---------- start ---------- */
+$("dayBtn").onclick = toggleDay;
+applyTheme();
+buildClock();
+render();
+if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
+save();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+}
+</script>
+</body>
+</html>
