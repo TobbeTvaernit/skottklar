@@ -377,6 +377,29 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 #v-shot #elevCard .big .unit,#v-shot #windCard .big .unit{font-size:clamp(14px,4.6cqw,18px)}
 #v-shot #elevCard .alt,#v-shot #windCard .alt{flex:none;width:clamp(84px,27cqw,104px);margin-left:auto;box-sizing:border-box}
 #v-shot #elevCard .mainrow,#v-shot #windCard .mainrow{min-height:70px;align-items:center}
+/* ===== v5: Ljus (standard) och Mörk ===== */
+:root:not([data-theme]){--bg:#f6f5f2;--deep:#ffffff;--card:#ffffff;--card2:#efeeea;--line:#dcdad4;--line2:#e5e3de;--txt:#1a1c1e;--mut:#6f7377;
+  --acc:#d9580a;--accd:#fbe3cf;--blue:#22699f;--blued:#e1ecf6;--ok:#22699f;--warn:#b0432a;--nav:#ffffff;--sheet:#ffffff;--onacc:#ffffff;--dangerb:#e2b9ad;
+  --ctl:#ebe9e4;--sel:#1a1c1e;--onsel:#ffffff;--face:#ffffff;--t-elev:#fdeee0;--t-elev-b:#fdeee0;--t-wind:#e6f0f8;--t-wind-b:#e6f0f8;
+  --num:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root:not([data-theme]) nav{box-shadow:0 -1px 0 #e5e3de}
+:root:not([data-theme]) .sheet{background:rgba(30,30,28,.35)}
+[data-theme=mork]{--bg:#1b1e23;--deep:#15181c;--card:#24282e;--card2:#2a2f36;--line:#363c44;--line2:#2c3138;--txt:#eef0f2;--mut:#9aa3ad;
+  --acc:#f59a4a;--accd:#3b2a1c;--blue:#8fc3e6;--blued:#1f3140;--ok:#8fc3e6;--warn:#d98a70;--nav:#23272d;--sheet:#22262b;--onacc:#1b1208;--dangerb:#55382f;
+  --ctl:#2d3238;--sel:#eef0f2;--onsel:#1b1e23;--face:#20242a;--t-elev:#252a30;--t-elev-b:#252a30;--t-wind:#252a30;--t-wind-b:#252a30;
+  --num:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[data-theme=mork] #elevCard,[data-theme=mork] #windCard{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 16px rgba(0,0,0,.25)}
+.big .val{letter-spacing:-.02em}
+/* renare: ingen streckad linje under avståndet */
+.dist .dval input{border-bottom-color:transparent!important}
+.dist .dval input:focus{border-bottom-color:var(--acc)!important}
+/* Inställningarna i egna paneler: avstånd och väder (klocka, vind, temp) */
+#v-shot #distCard,#v-shot #wxCard{background:var(--card);border:0;border-radius:18px;padding:12px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 12px rgba(16,24,40,.05)}
+#v-shot #distCard{margin-top:10px!important}
+#v-shot #wxCard{border-top:0;margin-top:10px!important}
+[data-theme=mork] #v-shot #distCard,[data-theme=mork] #v-shot #wxCard{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 16px rgba(0,0,0,.2)}
+:root:not([data-theme]){--ctl:#f1efea}
 .toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
 h1.page{font-size:22px;margin:4px 0 10px}
 
@@ -438,13 +461,13 @@ h1.page{font-size:22px;margin:4px 0 10px}
     <div class="wxrow">
       <div class="clockwrap"><svg class="clock" id="clock" viewBox="0 0 200 200" aria-label="Vindriktning – tryck där vinden kommer ifrån"></svg></div>
       <div class="wxsteps">
-        <div><div class="lblrow"><div class="lbl">Vind <span id="windLbl">kl 3</span></div><button class="resetbtn" id="wxReset" aria-label="Nollställ vind och temperatur">↺ Nollställ</button></div>
+        <div><div class="lblrow"><div class="lbl">Vind <span id="windLbl" class="hidden"></span></div><button class="resetbtn" id="wxReset" aria-label="Nollställ vind och temperatur">↺ Nollställ</button></div>
           <div class="step">
             <button id="wMinus" aria-label="Mindre vind">−</button>
             <div class="mid"><input id="wIn" inputmode="decimal" value="0"><span>m/s</span></div>
             <button id="wPlus" aria-label="Mer vind">+</button>
           </div></div>
-        <div><div class="lbl">Temperatur</div>
+        <div><div class="lbl">Temp</div>
           <div class="step">
             <button id="tMinus" aria-label="Kallare">−</button>
             <div class="mid"><input id="tIn" inputmode="numeric" value="15"><span>°C</span></div>
@@ -717,7 +740,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "4.9";
+const APP_VERSION = "5.1";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -839,8 +862,8 @@ function load() {
 function migrate() {
   if (S.theme === "tonad") S.theme = "standard";
   if (S.darkTheme === "tonad") S.darkTheme = "standard";
-  if (S.theme === "enfargad") S.theme = "blagul";
-  if (S.darkTheme === "enfargad") S.darkTheme = "blagul";
+  if (S.theme === "natt") S.theme = "mork";
+  if (!["standard", "mork"].includes(S.theme)) S.theme = "standard"; // gamla teman borttagna (v5)
   if (S.cond && S.cond.windClock % 1.5) S.cond.windClock = Math.round(S.cond.windClock / 1.5) * 1.5 % 12 || 12; // klockan har 8 lägen
   for (const p of S.profiles || []) {
     if (p.ammoName === "Sako Range 144 gr FMJ" && p.bc === 0.675 && p.v0 === 820 && !p.v0Cal) {
@@ -1581,24 +1604,20 @@ function offlineStatus() {
   return 'Förbereder offline… Ladda om sidan en gång med nät, så sparas appen i telefonen.';
 }
 const THEMES = [
-  { id: "standard", name: "Standard", desc: "Grafit – färg bara på svaret", bg: "#111315", c: ["#2b1f12", "#ff8a1f", "#16252f", "#8fc8ec"], fg: "#f1f3f5" },
-  { id: "blagul", name: "Blå-gul", desc: "Tonade rutor i blått och gult", bg: "#0d141d", c: ["#33290f", "#dfb54c", "#14273d", "#82a8d4"], fg: "#e7ecf3" },
-  { id: "dag", name: "Dagsljus", desc: "Ljust – bäst i sol och snö", bg: "#e9eef4", c: ["#fff7e2", "#ecf3fc", "#9c6c00"], fg: "#0d1929" },
-  { id: "natt", name: "Natt", desc: "Utan rutor, dämpat ljus", bg: "#04070b", c: ["#0b1119", "#c39b40", "#6a8cb4"], fg: "#cfd6df" },
+  { id: "standard", name: "Ljus", desc: "Varm ljus bakgrund – standard", bg: "#f6f5f2", c: ["#fdeee0", "#d9580a", "#e6f0f8", "#22699f"], fg: "#1a1c1e" },
+  { id: "mork", name: "Mörk", desc: "Grafit – för skymning och natt", bg: "#1b1e23", c: ["#252a30", "#f59a4a", "#2d3238", "#8fc3e6"], fg: "#eef0f2" },
 ];
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 // Snabbväxling i skjutvyn: dagsljus ⇄ senast valda mörka tema
 function toggleDay() {
-  const cur = S.theme || "standard";
-  if (cur === "dag") S.theme = S.darkTheme || "standard";
-  else { S.darkTheme = cur; S.theme = "dag"; }
+  S.theme = (S.theme || "standard") === "mork" ? "standard" : "mork";
   save(); applyTheme(); if (!$("v-more").classList.contains("hidden")) renderThemes();
 }
 function applyTheme() {
   const t = S.theme || "standard";
-  const day = t === "dag";
-  $("dayBtn").innerHTML = (day ? MOON : SUN) + `<small>${day ? "MÖRK" : "DAG"}</small>`;
+  const dark = t === "mork";
+  $("dayBtn").innerHTML = (dark ? SUN : MOON) + `<small>${dark ? "LJUS" : "MÖRK"}</small>`;
   if (t === "standard") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const th = THEMES.find((x) => x.id === t) || THEMES[0];
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = th.bg;
@@ -1606,7 +1625,7 @@ function applyTheme() {
 function renderThemes() {
   $("themeList").innerHTML = THEMES.map((t) => `<button class="themebtn ${(S.theme || "standard") === t.id ? "on" : ""}" data-t="${t.id}" style="background:${t.bg};color:${t.fg}">
     <div class="sw">${t.c.map((c) => `<i style="background:${c}"></i>`).join("")}</div><b>${t.name}</b><span>${t.desc}</span></button>`).join("");
-  $("themeList").querySelectorAll(".themebtn").forEach((b) => b.onclick = () => { S.theme = b.dataset.t; if (S.theme !== "dag") S.darkTheme = S.theme; save(); applyTheme(); renderThemes(); });
+  $("themeList").querySelectorAll(".themebtn").forEach((b) => b.onclick = () => { S.theme = b.dataset.t; save(); applyTheme(); renderThemes(); });
 }
 function renderMore() {
   renderThemes();
