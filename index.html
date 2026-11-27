@@ -25,7 +25,10 @@ html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-u
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:520px;margin:0 auto;padding:12px 12px 8px}
+.wrap{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px 8px}
+/* iPhone: ingen gummibands-studs och alltid minst en skärmhöjd, så korta sidor (Profiler) inte hoppar */
+html,body{overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;box-sizing:border-box}
 .row{display:flex;gap:10px;align-items:stretch}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .lbl{font-family:var(--num);letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--mut);font-weight:600}
@@ -848,7 +851,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.8";
+const APP_VERSION = "5.9";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1084,7 +1087,7 @@ function show(v) {
   if (v === "table") renderTable();
   if (v === "prof") renderProfiles();
   if (v === "more") renderMore();
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => show(b.dataset.v));
 
@@ -1797,6 +1800,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "5.9": ["iPhone: texten högst upp hamnar inte längre under klockan/kameran", "iPhone: sidan hoppar inte när du byter till Profiler"],
   "5.7": ["Ny adress: tobbetvaernit.github.io/skottklar"],
   "5.6": ["Ny ikon i samma stil som appen", "Exempelprofilerna heter nu \"Exempel\" – byt till ditt eget vapen", "På iPhone: påminnelse om att installera innan du lägger in vapnet", "Den här rutan – så ser du vad som är nytt"],
 };
@@ -1902,6 +1906,8 @@ if (S.firstRun) S.lastVersion = APP_VERSION;
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (!S.firstRun && S.introSeen === undefined) S.introSeen = true; // befintliga användare har redan sett appen
 updateInstallBar();
+if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // börja alltid högst upp
+window.scrollTo(0, 0);
 if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
 save();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
