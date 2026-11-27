@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Skottklar">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   /* Dämpad gul & blå: djup marinblå grund, ockragul för höjd/huvudval, stålblå för vind/info */
@@ -425,7 +425,8 @@ svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 .i-steps .ok{color:var(--blue)}
 .i-tips li{padding-left:18px;position:relative}
 .i-tips li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--acc)}
-.i-cta{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.i-cta{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.i-safe{margin:20px 0 0!important;font-size:14.5px!important;color:var(--txt)!important;background:var(--card2);border-radius:12px;padding:10px 12px}
 .i-cta .btn{width:100%;padding:15px;font-size:17px}
 .intro-foot{display:flex;align-items:center;justify-content:space-between;padding:0 22px;min-height:54px}
 .intro-foot .btn{min-width:130px;padding:13px 22px;font-size:17px}
@@ -653,6 +654,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
         <li><b>Skjut på bana och kalibrera</b> – då stämmer appen med just ditt vapen.</li>
         <li><b>Lägg appen på hemskärmen</b> – då fungerar den utan täckning. <a href="#" id="introInstall" class="ilink">Visa hur</a></li>
       </ul>
+      <p class="i-safe">⚠︎ Beräkningarna är uppskattningar – kontrollskjut alltid innan jakt.</p>
       <div class="i-cta">
         <button class="btn pri" id="introProfile">Lägg in mitt vapen</button>
         <button class="btn" id="introDone">Titta runt med exemplet</button>
@@ -846,7 +848,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.5";
+const APP_VERSION = "5.6";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -936,17 +938,17 @@ const TIPS = {
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function defaultProfiles() {
   return [{
-    id: uid(), name: "Tikka T3x 6,5 CM", badge: "6.5", ammoName: "Sako Range 144 gr FMJ",
+    id: uid(), name: "Exempel – 6,5 Creedmoor", badge: "6.5", ammoName: "Sako Range 144 gr FMJ (exempel)",
     weightGr: 144, bc: 0.532, model: "G1", v0: 810, v0Cal: null, refTemp: 15, tempSens: 0.5,
-    sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: 570, testBarrelMm: null, v0PerInch: 6,
+    sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
     clickId: "moa25", clickUnit: "MOA", clickValue: 0.25, clickFactor: 1, reticle: "MOA", game: "tjader",
-    cals: [], note: "Data från kartongen: BC G1 0,532, V0 810 m/s. Kartongens bantabell (inskjutning 150 m) stämmer med appen vid siktehöjd 45 mm. Mät din egen siktehöjd."
+    cals: [], note: "Exempelprofil – byt namn, ammo, V0 och BC till dina egna (står på kartongen). Exemplets data: Sako Range 144 gr, BC G1 0,532, V0 810 m/s."
   }, {
-    id: uid(), name: ".308 Win (fyll i din ammo)", badge: ".308", ammoName: "Exempel: Sako TRG Precision 174 gr",
+    id: uid(), name: "Exempel – .308 Win", badge: ".308", ammoName: "Sako TRG Precision 174 gr (exempel)",
     weightGr: 174, bc: 0.467, model: "G1", v0: 800, v0Cal: null, refTemp: 15, tempSens: 0.5,
     sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
     clickId: "moa25", clickUnit: "MOA", clickValue: 0.25, clickFactor: 1, reticle: "MOA", game: "alg",
-    cals: [], note: "Exempeldata från Sakos katalog. Byt till den ammo du faktiskt skjuter."
+    cals: [], note: "Exempelprofil – byt till ditt vapen och den ammo du faktiskt skjuter. Exemplets data kommer från Sakos katalog."
   }];
 }
 function defaultState() {
@@ -1468,7 +1470,20 @@ function renderProfiles() {
     else editProfile(b.dataset.id);
   });
 }
-$("newProf").onclick = () => newProfileWizard();
+$("newProf").onclick = () => startNewProfile();
+// iPhone: appen på hemskärmen har egen lagring, skild från Safari – installera innan man lägger in sitt vapen
+function iosBrowser() { return platform().ios && !isStandalone() && window.self === window.top; }
+function startNewProfile() {
+  if (!iosBrowser()) { newProfileWizard(); return; }
+  openSheet(`<h2>Installera först</h2>
+    <p>På iPhone sparar appen på hemskärmen sina uppgifter <b>separat från Safari</b>. Lägger du in vapnet här i Safari finns det inte med när du sedan öppnar appen från hemskärmen.</p>
+    <p class="small mut" style="margin-top:8px">Lägg appen på hemskärmen, öppna den därifrån och lägg in vapnet där.</p>
+    <button class="btn pri wide" id="iosHow" style="margin-top:14px">Visa hur man installerar</button>
+    <button class="btn wide" id="iosAnyway" style="margin-top:8px">Lägg in här ändå</button>`, (sh) => {
+    sh.querySelector("#iosHow").onclick = () => { closeSheet(); openInstall(); };
+    sh.querySelector("#iosAnyway").onclick = () => { closeSheet(); newProfileWizard(); };
+  });
+}
 function newProfileWizard() {
   const I = (id, label, ph, mode = "text", hint = "") => `<div class="field"><label>${label}</label><input id="${id}" ${mode === "text" ? "" : `inputmode="${mode}"`} placeholder="${ph}">${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
   openSheet(`
@@ -1780,6 +1795,20 @@ $("impFile").onchange = async (e) => {
 
 $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
+/* ---------- nyheter efter uppdatering ---------- */
+const CHANGES = {
+  "5.6": ["Ny ikon i samma stil som appen", "Exempelprofilerna heter nu \"Exempel\" – byt till ditt eget vapen", "På iPhone: påminnelse om att installera innan du lägger in vapnet", "Den här rutan – så ser du vad som är nytt"],
+};
+const verNum = (v) => v.split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
+function showWhatsNew() {
+  const prev = S.lastVersion; S.lastVersion = APP_VERSION; save();
+  if (S.firstRun || (prev && verNum(prev) >= verNum(APP_VERSION))) return;
+  const items = Object.keys(CHANGES).filter((v) => !prev || verNum(v) > verNum(prev)).sort((a, b) => verNum(b) - verNum(a)).flatMap((v) => CHANGES[v]);
+  if (!items.length) return;
+  openSheet(`<h2>Nytt i version ${APP_VERSION}</h2><ul class="i-tips" style="margin-top:6px">${items.map((t) => `<li>${t}</li>`).join("")}</ul>
+    <button class="btn pri wide" style="margin-top:18px" onclick="closeSheet()">Okej</button>`);
+}
+
 /* ---------- installera på hemskärmen ---------- */
 const APP_URL = "https://tobbetvaernit.github.io/Min-Ballistik/";
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
@@ -1851,7 +1880,7 @@ function closeIntro() { $("intro").classList.add("hidden"); S.introSeen = true; 
 $("introNext").onclick = () => introGo(introPage + 1);
 $("introSkip").onclick = closeIntro;
 $("introDone").onclick = closeIntro;
-$("introProfile").onclick = () => { closeIntro(); show("prof"); newProfileWizard(); };
+$("introProfile").onclick = () => { closeIntro(); show("prof"); startNewProfile(); };
 $("introAgain").onclick = showIntro;
 (function () { // svep mellan sidorna
   let x0 = null; const el = $("intro").querySelector(".intro-view");
@@ -1865,6 +1894,10 @@ applyTheme();
 buildClock();
 render();
 if (S.firstRun && !S.introSeen) showIntro();
+else showWhatsNew();
+if (S.firstRun) S.lastVersion = APP_VERSION;
+// Be telefonen spara datan permanent (minskar risken att iOS/Android rensar profilerna)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (!S.firstRun && S.introSeen === undefined) S.introSeen = true; // befintliga användare har redan sett appen
 updateInstallBar();
 if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
