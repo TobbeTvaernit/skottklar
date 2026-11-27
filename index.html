@@ -848,7 +848,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.6";
+const APP_VERSION = "5.7";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1797,6 +1797,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "5.7": ["Ny adress: tobbetvaernit.github.io/skottklar"],
   "5.6": ["Ny ikon i samma stil som appen", "Exempelprofilerna heter nu \"Exempel\" – byt till ditt eget vapen", "På iPhone: påminnelse om att installera innan du lägger in vapnet", "Den här rutan – så ser du vad som är nytt"],
 };
 const verNum = (v) => v.split(".").reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -1810,7 +1811,8 @@ function showWhatsNew() {
 }
 
 /* ---------- installera på hemskärmen ---------- */
-const APP_URL = "https://tobbetvaernit.github.io/Min-Ballistik/";
+// Appens adress: tas från sidan själv, så den stämmer även om repot byter namn
+const APP_URL = location.protocol === "https:" ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://tobbetvaernit.github.io/skottklar/";
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 let installEvt = null; // Android/Chrome: webbläsarens egen installationsruta
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
