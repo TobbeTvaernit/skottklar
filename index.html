@@ -868,7 +868,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.0";
+const APP_VERSION = "6.1";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1968,6 +1968,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "6.1": ["Nya versioner kommer fram direkt när du har nät – även om appen legat öppen i bakgrunden"],
   "6.0": ["Välj ammo från lista: 87 laddningar från Norma, Sako och Lapua i 6,5×55, 6,5 CM, .308, .30-06, 9,3×62 och 8×57", "Finns under Profiler → Ny profil eller Ändra → Ammo"],
   "5.9": ["iPhone: texten högst upp hamnar inte längre under klockan/kameran", "iPhone: sidan hoppar inte när du byter till Profiler"],
   "5.7": ["Ny adress: tobbetvaernit.github.io/skottklar"],
@@ -2075,6 +2076,12 @@ if (S.firstRun) S.lastVersion = APP_VERSION;
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (!S.firstRun && S.introSeen === undefined) S.introSeen = true; // befintliga användare har redan sett appen
 updateInstallBar();
+// Appen kan ligga öppen i bakgrunden i dagar (särskilt iPhone). Varit borta > 30 min → ladda om så nya versioner kommer fram.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000 && navigator.onLine && !document.querySelector(".sheet,.ammopick")) location.reload();
+});
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // börja alltid högst upp
 window.scrollTo(0, 0);
 if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
