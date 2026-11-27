@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#0e1724">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Klick – ballistik</title>
+<title>Skottklar Ballistik</title>
+<meta name="apple-mobile-web-app-title" content="Skottklar">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -400,6 +401,10 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 #v-shot #wxCard{border-top:0;margin-top:10px!important}
 [data-theme=mork] #v-shot #distCard,[data-theme=mork] #v-shot #wxCard{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 16px rgba(0,0,0,.2)}
 :root:not([data-theme]){--ctl:#f1efea}
+/* Ingen textmarkering när man trycker – annars vill Android/Google söka på siffran */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 .toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
 h1.page{font-size:22px;margin:4px 0 10px}
 
@@ -545,7 +550,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
   <fieldset><legend>Om</legend>
     <p class="small mut">Beräkningar med punktmassmodell (G1/G7) och standardtabeller. Resultatet är en uppskattning – kontrollskjut alltid på bana innan jakt. Spinndrift och lutning räknas inte (försumbart inom 300 m på plan mark).</p>
     <p class="small mut" id="verInfo"></p>
-    <p class="small" style="margin-top:6px"><b>Skapad av Tobbe Tvärnit 2026</b></p>
+    <p class="small" style="margin-top:6px"><b>Skottklar Ballistik</b> · Skapad av Tobbe Tvärnit 2026</p>
   </fieldset>
 </section>
 
@@ -740,7 +745,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.1";
+const APP_VERSION = "5.2";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
