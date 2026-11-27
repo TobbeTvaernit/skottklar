@@ -462,6 +462,23 @@ svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 .ip-p{height:20px;border-radius:8px}
 .light .ip-p{background:#fff}.dark .ip-p{background:#24282e}
 .i-swap{font-size:24px;color:var(--mut)}
+/* ammolista */
+.ammopick{position:fixed;inset:0;z-index:45;background:rgba(20,20,18,.45);display:flex;align-items:flex-end;justify-content:center}
+.ap-box{background:var(--sheet);width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
+.ap-head{display:flex;align-items:center;justify-content:space-between}
+.ap-head h2{margin:0;font-size:21px}
+.ap-cals{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.ap-cals .chip{flex:0 0 auto;padding:8px 12px;font-size:14px}
+.ap-brands{display:flex;gap:4px;background:var(--ctl);border-radius:12px;padding:3px;margin-bottom:8px}
+.ap-brands button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 4px;font-weight:700;color:var(--mut);font-size:14px}
+.ap-brands button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ap-list{overflow:auto;flex:1;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.ap-brand{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 2px 6px}
+.ap-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:11px 13px;margin-bottom:6px;color:var(--txt);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.ap-item b{font-size:15.5px}
+.ap-item span{font-size:13px;color:var(--mut)}
+.ap-item:active{background:var(--ctl)}
+.ap-foot{margin:10px 2px 0}
 .toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
 h1.page{font-size:22px;margin:4px 0 10px}
 
@@ -851,7 +868,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.9";
+const APP_VERSION = "6.0";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1073,6 +1090,140 @@ function windViz(clock, speed, driftCm) {
     }
   }
   return `<svg viewBox="0 0 76 66">${g}</svg>`;
+}
+
+/* ---------- ammolista (tillverkarnas publicerade data, nov 2026) ----------
+   [kaliber, märke, serie, kulvikt gr, V0 m/s, BC G1, provpipa mm (null = ej angiven), källa, not] */
+const AMMO = [
+  ["6,5×55", "Norma", "Oryx", 156, 760, 0.348, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Vulkan", 156, 760, 0.354, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Ecostrike (blyfri)", 120, 860, 0.39, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Bondstrike", 143, 830, 0.629, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Tipstrike", 140, 790, 0.428, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Whitetail", 156, 770, 0.276, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Jaktmatch (övning)", 124, 820, 0.331, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Oryx Silencer", 156, 780, 0.348, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  ["6,5×55", "Sako", "Powerhead Blade (blyfri)", 120, 855, 0.348, null, "sako.global", ""],
+  ["6,5×55", "Sako", "Super Hammerhead", 140, 815, 0.437, null, "sako.global", ""],
+  ["6,5×55", "Sako", "Gamehead Pro", 130, 850, 0.498, null, "sako.global", ""],
+  ["6,5×55", "Sako", "Speedhead/Range FMJ (övning)", 144, 800, 0.532, null, "sako.global", ""],
+  ["6,5×55", "Sako", "TRG Precision (bana)", 136, 830, 0.526, null, "sako.global", ""],
+  ["6,5×55", "Lapua", "Naturalis (blyfri)", 140, 800, 0.201, null, "lapua.com", ""],
+  ["6,5×55", "Lapua", "TRX (blyfri)", 120, 835, 0.428, null, "lapua.com", ""],
+  ["6,5×55", "Lapua", "Mega", 156, 780, 0.377, null, "lapua.com", ""],
+  ["6,5 Creedmoor", "Norma", "Oryx", 156, 780, 0.348, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Norma", "Ecostrike (blyfri)", 120, 880, 0.39, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Norma", "Bondstrike", 143, 835, 0.629, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Norma", "Tipstrike", 140, 800, 0.428, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Norma", "Whitetail", 140, 810, 0.373, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Sako", "Powerhead Blade (blyfri)", 120, 875, 0.348, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Powerhead Blade Pro (blyfri)", 123, 875, 0.431, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Gamehead", 140, 835, 0.471, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Gamehead Pro", 140, 810, 0.546, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Gamehead Pro", 130, 870, 0.498, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Super Hammerhead", 140, 835, 0.437, null, "sako.global", ""],
+  ["6,5 Creedmoor", "Sako", "Speedhead/Range FMJ (övning)", 144, 820, 0.532, null, "sako.global", "kartongen kan ange annan V0 – jämför"],
+  ["6,5 Creedmoor", "Lapua", "Naturalis (blyfri)", 140, 780, 0.201, null, "lapua.com", ""],
+  ["6,5 Creedmoor", "Lapua", "Mega", 156, 780, 0.377, null, "lapua.com", ""],
+  [".308 Win", "Norma", "Oryx", 165, 835, 0.333, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Oryx", 180, 796, 0.354, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Oryx Silencer", 165, 820, 0.333, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  [".308 Win", "Norma", "Ecostrike (blyfri)", 150, 860, 0.376, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Ecostrike (blyfri)", 165, 820, 0.431, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Ecostrike Silencer (blyfri)", 150, 860, 0.376, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  [".308 Win", "Norma", "Tipstrike", 150, 860, 0.347, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Tipstrike", 170, 800, 0.454, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Norma", "Vulkan", 180, 796, 0.315, 610, "norma-ammunition.com", ""],
+  [".308 Win", "Sako", "Powerhead Blade (blyfri)", 150, 840, 0.401, null, "sako.global", ""],
+  [".308 Win", "Sako", "Powerhead Blade (blyfri)", 162, 815, 0.39, null, "sako.global", ""],
+  [".308 Win", "Sako", "Gamehead Pro", 150, 870, 0.443, null, "sako.global", ""],
+  [".308 Win", "Sako", "Gamehead Pro", 165, 815, 0.507, null, "sako.global", ""],
+  [".308 Win", "Sako", "Hammerhead", 180, 750, 0.221, null, "sako.global", ""],
+  [".308 Win", "Sako", "Hammerhead", 201, 710, 0.324, null, "sako.global", ""],
+  [".308 Win", "Sako", "Speedhead/Range FMJ (övning)", 123, 890, 0.273, null, "sako.global", ""],
+  [".308 Win", "Lapua", "TRX (blyfri)", 150, 840, 0.384, null, "lapua.com", ""],
+  [".308 Win", "Lapua", "Mega", 150, 850, 0.33, null, "lapua.com", ""],
+  [".30-06", "Norma", "Oryx", 165, 870, 0.333, 610, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Oryx", 180, 823, 0.354, 610, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Oryx", 200, 800, 0.338, 610, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Bondstrike", 180, 840, 0.615, null, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Ecostrike (blyfri)", 150, 900, 0.376, null, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Ecostrike (blyfri)", 165, 860, 0.431, null, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Tipstrike", 150, 890, 0.347, 610, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Tipstrike", 170, 850, 0.454, 610, "norma-ammunition.com", ""],
+  [".30-06", "Norma", "Tipstrike Silencer", 170, 835, 0.454, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  [".30-06", "Norma", "Vulkan", 180, 823, 0.315, 610, "norma-ammunition.com", ""],
+  [".30-06", "Sako", "Powerhead Blade (blyfri)", 170, 845, 0.399, null, "sako.global", ""],
+  [".30-06", "Sako", "Powerhead Blade Pro (blyfri)", 162, 850, 0.48, null, "sako.global", ""],
+  [".30-06", "Sako", "Gamehead Pro", 165, 885, 0.508, null, "sako.global", ""],
+  [".30-06", "Sako", "Super Hammerhead", 150, 900, 0.263, null, "sako.global", ""],
+  [".30-06", "Sako", "Super Hammerhead", 181, 820, 0.34, null, "sako.global", ""],
+  [".30-06", "Sako", "Hammerhead", 180, 820, 0.222, null, "sako.global", ""],
+  [".30-06", "Sako", "Hammerhead", 220, 720, 0.376, null, "sako.global", ""],
+  [".30-06", "Lapua", "TRX (blyfri)", 165, 825, 0.49, null, "lapua.com", ""],
+  [".30-06", "Lapua", "Mega", 185, 800, 0.319, null, "lapua.com", ""],
+  [".30-06", "Lapua", "Mega", 200, 775, 0.344, null, "lapua.com", ""],
+  ["9,3×62", "Norma", "Oryx", 232, 800, 0.267, 610, "norma-ammunition.com", ""],
+  ["9,3×62", "Norma", "Oryx", 285, 720, 0.356, 610, "norma-ammunition.com", ""],
+  ["9,3×62", "Norma", "Oryx", 325, 670, 0.383, 610, "norma-ammunition.com", ""],
+  ["9,3×62", "Norma", "Oryx Silencer", 285, 715, 0.356, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  ["9,3×62", "Norma", "Ecostrike (blyfri)", 250, 765, 0.328, null, "norma-ammunition.com", ""],
+  ["9,3×62", "Norma", "Vulkan", 232, 800, 0.278, 610, "norma-ammunition.com", ""],
+  ["9,3×62", "Sako", "Hammerhead", 286, 710, 0.286, null, "sako.global", ""],
+  ["9,3×62", "Sako", "Powerhead Blade (blyfri)", 230, 780, 0.342, null, "sako.global", ""],
+  ["9,3×62", "Sako", "Powerhead Blade Pro (blyfri)", 201, 830, 0.329, null, "sako.global", ""],
+  ["9,3×62", "Lapua", "Mega", 285, 690, 0.339, null, "lapua.com", ""],
+  ["8×57 IS", "Norma", "Oryx", 196, 770, 0.331, 610, "norma-ammunition.com", ""],
+  ["8×57 IS", "Norma", "Vulkan", 196, 770, 0.347, 610, "norma-ammunition.com", ""],
+  ["8×57 IS", "Norma", "Ecostrike (blyfri)", 160, 850, 0.353, null, "norma-ammunition.com", ""],
+  ["8×57 IS", "Norma", "Ecostrike Silencer (blyfri)", 160, 825, 0.353, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  ["8×57 IS", "Norma", "Whitetail", 196, 770, 0.305, 610, "norma-ammunition.com", ""],
+  ["8×57 IS", "Norma", "Evostrike (blyfri)", 139, 920, 0.327, 610, "norma-ammunition.com", ""],
+  ["8×57 IS", "Sako", "Powerhead Blade (blyfri)", 180, 815, 0.384, null, "sako.global", ""],
+  ["8×57 IS", "Sako", "Gamehead", 150, 815, 0.33, null, "sako.global", ""],
+  ["8×57 IS", "Sako", "Hammerhead", 201, 765, 0.253, null, "sako.global", ""]
+];
+const AMMO_DATE = "november 2026";
+const AMMO_CALS = ["6,5×55", "6,5 Creedmoor", ".308 Win", ".30-06", "9,3×62", "8×57 IS"];
+function guessCal(txt) {
+  const t = (txt || "").toLowerCase();
+  if (/6[,.]5\s*[x×]\s*55|swed/.test(t)) return "6,5×55";
+  if (/creedmoor|6[,.]5\s*cm\b/.test(t)) return "6,5 Creedmoor";
+  if (/30-?06/.test(t)) return ".30-06";
+  if (/\.?308/.test(t)) return ".308 Win";
+  if (/9[,.]3\s*[x×]\s*62|9[,.]3\b/.test(t)) return "9,3×62";
+  if (/8\s*[x×]\s*57/.test(t)) return "8×57 IS";
+  return "";
+}
+// Väljare som ligger ovanpå allt (även ovanpå profilredigeringen)
+function pickAmmo(hintTxt, onPick) {
+  let cal = guessCal(hintTxt) || AMMO_CALS[0], brand = "";
+  const ov = document.createElement("div"); ov.className = "ammopick";
+  const close = () => ov.remove();
+  const draw = () => {
+    const list = AMMO.filter((a) => a[0] === cal && (!brand || a[1] === brand));
+    const by = {}; list.forEach((a) => (by[a[1]] = by[a[1]] || []).push(a));
+    ov.innerHTML = `<div class="ap-box">
+      <div class="ap-head"><h2>Välj ammo</h2><button class="ibx" data-x aria-label="Stäng">✕</button></div>
+      <div class="ap-cals">${AMMO_CALS.map((c) => `<button class="chip ${c === cal ? "on" : ""}" data-c="${c}">${c}</button>`).join("")}</div>
+      <div class="ap-brands">${["", "Norma", "Sako", "Lapua"].map((b) => `<button class="${b === brand ? "on" : ""}" data-b="${b}">${b || "Alla"}</button>`).join("")}</div>
+      <div class="ap-list">${Object.keys(by).map((b) => `<div class="ap-brand">${b}</div>` + by[b].map((a) => {
+        const i = AMMO.indexOf(a);
+        return `<button class="ap-item" data-i="${i}"><b>${a[2]} ${a[3]} gr</b><span>${a[4]} m/s · BC ${fmt(a[5], 3)}${a[6] ? ` · pipa ${a[6]} mm` : ""}${a[8] ? ` · ${a[8]}` : ""}</span></button>`;
+      }).join("")).join("") || '<p class="small mut">Inget här.</p>'}</div>
+      <p class="small mut ap-foot">Värden från tillverkarnas webbplatser (${AMMO_DATE}). Jämför med kartongen – den gäller före listan. Saknas din? Fyll i själv.</p>
+    </div>`;
+    ov.querySelector("[data-x]").onclick = close;
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    ov.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cal = b.dataset.c; draw(); });
+    ov.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { brand = b.dataset.b; draw(); });
+    ov.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {
+      const a = AMMO[+b.dataset.i];
+      close();
+      onPick({ cal: a[0], name: `${a[1]} ${a[2].replace(/ \(.*\)/, "")} ${a[3]} gr`, weightGr: a[3], v0: a[4], bc: a[5], model: "G1", testBarrelMm: a[6] || null, src: a[7] });
+    });
+  };
+  draw(); document.body.appendChild(ov);
 }
 
 /* ---------- beräkning ---------- */
@@ -1498,6 +1649,7 @@ function newProfileWizard() {
       ${I("nwZero", "Inskjuten på (m)", "100", "numeric", "Där vapnet träffar mitt i.")}
     </fieldset>
     <fieldset><legend>Ammo – från kartongen</legend>
+      <button class="btn wide" id="nwPick" style="margin:2px 0 10px">📋 Välj från lista (Norma, Sako, Lapua)</button>
       ${I("nwAmmo", "Namn", "t.ex. Sako Range 168 gr")}
       <div class="grid2">
         ${I("nwV0", "V0 (m/s)", "t.ex. 800", "numeric")}
@@ -1512,6 +1664,12 @@ function newProfileWizard() {
   `, (sh) => {
     const q = (x) => sh.querySelector(x);
     q("#nwCancel").onclick = closeSheet;
+    let picked = null;
+    q("#nwPick").onclick = () => pickAmmo(q("#nwName").value, (a) => {
+      picked = a; q("#nwAmmo").value = a.name; q("#nwV0").value = a.v0; q("#nwBc").value = String(a.bc).replace(".", ","); q("#nwModel").value = "G1";
+      if (!q("#nwName").value.trim()) q("#nwName").value = a.cal;
+      toast("Ammo ifylld – kolla mot kartongen");
+    });
     q("#nwCreate").onclick = () => {
       const name = q("#nwName").value.trim(), ammo = q("#nwAmmo").value.trim();
       const v0 = num(q("#nwV0").value, NaN), bc = num(q("#nwBc").value, NaN), zero = num(q("#nwZero").value, 100);
@@ -1522,9 +1680,10 @@ function newProfileWizard() {
       else if (!(bc > 0.05 && bc < 1.5)) err = "Fyll i BC från kartongen (t.ex. 0,45).";
       else if (!(zero >= 10 && zero <= 500)) err = "Inskjutningsavståndet verkar orimligt.";
       if (err) { alertNote(sh, err); return; }
-      const np = { id: uid(), name, badge: autoBadge(name + " " + ammo), ammoName: ammo || "Ammo", weightGr: null,
+      const pk = picked && picked.name === ammo && picked.v0 === v0 ? picked : null;
+      const np = { id: uid(), name, badge: autoBadge(name + " " + ammo + " " + (pk ? pk.cal : "")), ammoName: ammo || "Ammo", weightGr: pk ? pk.weightGr : null,
         bc, model: q("#nwModel").value, v0, v0Cal: null, refTemp: 21, tempSens: 0.5,
-        sightHeightMm: 45, zeroM: zero, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
+        sightHeightMm: 45, zeroM: zero, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: pk ? pk.testBarrelMm : null, v0PerInch: 6,
         clickId: cl.id, clickUnit: cl.unit, clickValue: cl.val, clickFactor: 1, reticle: cl.unit, game: q("#nwGame").value, cals: [], note: "" };
       S.profiles.push(np); setActive(np.id); save(); closeSheet(); renderProfiles(); render();
       toast("Profil skapad och vald");
@@ -1573,6 +1732,7 @@ function editProfile(id, isNew) {
       </div>
     </fieldset>
     <fieldset><legend>Ammo</legend>
+      <button class="btn wide" id="ammoPick" style="margin:2px 0 10px">📋 Välj från lista (Norma, Sako, Lapua)</button>
       ${T("ammoName", "Namn", V)}
       <div class="grid2">
         ${F("v0", "V0 (m/s)", "", "numeric")}
@@ -1629,6 +1789,14 @@ function editProfile(id, isNew) {
         : "Använder V0 från kartongen" + (p.barrelMm && !p.testBarrelMm ? " (fyll i provpipans längd under Avancerat för att justera för din pipa)." : ".");
     };
     calInfo();
+    sh.querySelector("#ammoPick").onclick = () => pickAmmo(p.name + " " + p.ammoName + " " + p.badge, (a) => {
+      const changed = a.v0 !== p.v0 || a.bc !== p.bc || p.model !== "G1";
+      Object.assign(p, { ammoName: a.name, weightGr: a.weightGr, weightUnit: "gr", v0: a.v0, bc: a.bc, model: "G1", testBarrelMm: a.testBarrelMm });
+      if (!p.badge || p.badge === "?") p.badge = autoBadge(a.cal);
+      if (changed && (p.v0Cal || (p.cals && p.cals.length))) { p.v0Cal = null; p.cals = []; toast("Ny ammo – kalibreringen nollställd"); }
+      else toast("Ammo ifylld från listan");
+      save(); render(); editProfile(p.id);
+    });
     const zoneInfo = () => {
       const z = zoneOf(p), el = sh.querySelector("#zoneInfo");
       if (!z) { el.innerHTML = '<span class="mut">Välj vilt så visar appen hur långt du kan sikta mitt i utan att klicka.</span>'; return; }
@@ -1800,6 +1968,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "6.0": ["Välj ammo från lista: 87 laddningar från Norma, Sako och Lapua i 6,5×55, 6,5 CM, .308, .30-06, 9,3×62 och 8×57", "Finns under Profiler → Ny profil eller Ändra → Ammo"],
   "5.9": ["iPhone: texten högst upp hamnar inte längre under klockan/kameran", "iPhone: sidan hoppar inte när du byter till Profiler"],
   "5.7": ["Ny adress: tobbetvaernit.github.io/skottklar"],
   "5.6": ["Ny ikon i samma stil som appen", "Exempelprofilerna heter nu \"Exempel\" – byt till ditt eget vapen", "På iPhone: påminnelse om att installera innan du lägger in vapnet", "Den här rutan – så ser du vad som är nytt"],
