@@ -438,6 +438,26 @@ svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 .installbar .btn{padding:9px 14px;white-space:nowrap}
 .installbar .ibx{background:none;border:0;color:var(--mut);font-size:18px;padding:6px 8px}
 .ilink{color:var(--acc);font-weight:700}
+/* Mer: avancerat */
+.advset{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+.advmore>summary{padding:10px 0}
+.advh{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+/* intro: ljust/mörkt */
+.i-themes{display:flex;align-items:center;justify-content:center;gap:14px}
+.i-phone{width:118px;border-radius:20px;padding:10px 9px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 22px rgba(16,24,40,.16)}
+.i-phone.light{background:#f6f5f2;border:1px solid #e2dfd8}
+.i-phone.dark{background:#1b1e23;border:1px solid #2c3138}
+.ip-top{display:flex;align-items:center;justify-content:space-between;height:22px}
+.ip-top i{width:52px;height:7px;border-radius:4px;background:currentColor;opacity:.25}
+.light .ip-top{color:#1a1c1e}.dark .ip-top{color:#eef0f2}
+.ip-btn{display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1;font-weight:700;padding:3px 4px;border-radius:8px;outline:2px solid #d9580a;outline-offset:1px}
+.ip-btn small{font-size:6.5px;letter-spacing:.04em;margin-top:1px}
+.ip-c{border-radius:9px;padding:6px 8px;font-weight:800;font-size:17px;font-family:var(--num)}
+.light .ip-c.e{background:#fdeee0;color:#d9580a}.light .ip-c.w{background:#e6f0f8;color:#22699f}
+.dark .ip-c.e{background:#252a30;color:#f59a4a}.dark .ip-c.w{background:#252a30;color:#8fc3e6}
+.ip-p{height:20px;border-radius:8px}
+.light .ip-p{background:#fff}.dark .ip-p{background:#24282e}
+.i-swap{font-size:24px;color:var(--mut)}
 .toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
 h1.page{font-size:22px;margin:4px 0 10px}
 
@@ -559,28 +579,27 @@ h1.page{font-size:22px;margin:4px 0 10px}
   <fieldset><legend>Utseende</legend>
     <div class="themes" id="themeList"></div>
   </fieldset>
-  <fieldset><legend>Luft</legend>
-    <div class="grid2">
-      <div class="field"><label>Lufttryck (hPa)</label><input id="sPress" inputmode="decimal"><span class="hint">Umeå/kusten ≈ 1013. Hög höjd = lägre.</span></div>
-      <div class="field"><label>Luftfuktighet (%)</label><input id="sRh" inputmode="numeric"><span class="hint">Påverkar mycket lite.</span></div>
-    </div>
-  </fieldset>
-  <fieldset><legend>Avstånd</legend>
-    <div class="grid2">
-      <div class="field"><label>Max avstånd (m)</label><input id="sMax" inputmode="numeric"></div>
-      <div class="field"><label>Steg för − / + (m)</label><input id="sStep" inputmode="numeric"></div>
-    </div>
-    <details class="adv" style="margin-top:6px"><summary>Avancerat <span class="opt">valfritt</span></summary>
-      <label class="chk"><input type="checkbox" id="sCardAng"> Visa vinkel (MOA/mrad) i klickrutorna</label>
-      <label class="chk"><input type="checkbox" id="sAng"> Visa vinkel (MOA/mrad) i tabellen</label>
-    </details>
-  </fieldset>
   <fieldset><legend>Säkerhetskopia &amp; dela</legend>
     <p class="small mut">Datan sparas bara i den här webbläsaren. Exportera för att flytta profiler till telefonen eller ge till en jaktkompis.</p>
     <div class="row"><button class="btn" style="flex:1" id="expBtn">Spara fil</button><button class="btn" style="flex:1" id="copyBtn">Kopiera som text</button></div>
     <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" id="impBtn">Läs in fil</button><button class="btn" style="flex:1" id="pasteBtn">Klistra in text</button></div>
     <input type="file" id="impFile" accept=".json,application/json" class="hidden">
   </fieldset>
+  <fieldset class="advset"><details class="adv advmore"><summary>Avancerade inställningar <span class="opt">valfritt</span></summary>
+    <h4 class="advh">Luft</h4>
+    <div class="grid2">
+      <div class="field"><label>Lufttryck (hPa)</label><input id="sPress" inputmode="decimal"><span class="hint">Umeå/kusten ≈ 1013. Hög höjd = lägre.</span></div>
+      <div class="field"><label>Luftfuktighet (%)</label><input id="sRh" inputmode="numeric"><span class="hint">Påverkar mycket lite.</span></div>
+    </div>
+    <h4 class="advh">Avstånd</h4>
+    <div class="grid2">
+      <div class="field"><label>Max avstånd (m)</label><input id="sMax" inputmode="numeric"></div>
+      <div class="field"><label>Steg för − / + (m)</label><input id="sStep" inputmode="numeric"></div>
+    </div>
+    <h4 class="advh">Visning</h4>
+    <label class="chk"><input type="checkbox" id="sCardAng"> Visa vinkel (MOA/mrad) i klickrutorna</label>
+    <label class="chk"><input type="checkbox" id="sAng"> Visa vinkel (MOA/mrad) i tabellen</label>
+  </details></fieldset>
   <fieldset><legend>Om</legend>
     <p class="small mut">Beräkningar med punktmassmodell (G1/G7) och standardtabeller. Resultatet är en uppskattning – kontrollskjut alltid på bana innan jakt. Spinndrift och lutning räknas inte (försumbart inom 300 m på plan mark).</p>
     <p class="small mut" id="verInfo"></p>
@@ -619,6 +638,15 @@ h1.page{font-size:22px;margin:4px 0 10px}
       </ol>
     </section>
     <section class="islide">
+      <div class="i-themes">
+        <div class="i-phone light"><div class="ip-top"><i></i><span class="ip-btn">☾<small>MÖRK</small></span></div><div class="ip-c e">▲ 10</div><div class="ip-c w">▶ 6</div><div class="ip-p"></div><div class="ip-p"></div></div>
+        <div class="i-swap">⇄</div>
+        <div class="i-phone dark"><div class="ip-top"><i></i><span class="ip-btn">☀<small>LJUS</small></span></div><div class="ip-c e">▲ 10</div><div class="ip-c w">▶ 6</div><div class="ip-p"></div><div class="ip-p"></div></div>
+      </div>
+      <h2>Ljust eller mörkt</h2>
+      <p>Tryck på <b>månen</b> uppe till höger för mörkt läge – skonsamt för ögonen i gryning, skymning och på pass. Tryck på <b>solen</b> för att byta tillbaka.</p>
+    </section>
+    <section class="islide">
       <h2>Gör den till din</h2>
       <ul class="i-tips">
         <li><b>Lägg in ditt vapen och ammo</b> under Profiler – V0 och BC står på kartongen.</li>
@@ -632,7 +660,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
     </section>
   </div></div>
   <div class="intro-foot">
-    <div class="i-dots" id="introDots"><i></i><i></i><i></i></div>
+    <div class="i-dots" id="introDots"><i></i><i></i><i></i><i></i></div>
     <button class="btn pri" id="introNext">Nästa</button>
   </div>
 </div>
@@ -818,7 +846,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.4";
+const APP_VERSION = "5.5";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1811,11 +1839,12 @@ $("introInstall").onclick = (e) => { e.preventDefault(); openInstall(); };
 /* ---------- introduktion första gången ---------- */
 let introPage = 0;
 function introGo(i) {
-  introPage = Math.max(0, Math.min(2, i));
+  const last = $("introDots").children.length - 1;
+  introPage = Math.max(0, Math.min(last, i));
   $("introTrack").style.transform = `translateX(${-introPage * 100}%)`;
   $("introDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === introPage));
-  $("introNext").classList.toggle("hidden", introPage === 2);
-  $("introSkip").classList.toggle("hidden", introPage === 2);
+  $("introNext").classList.toggle("hidden", introPage === last);
+  $("introSkip").classList.toggle("hidden", introPage === last);
 }
 function showIntro() { $("intro").classList.remove("hidden"); introGo(0); }
 function closeIntro() { $("intro").classList.add("hidden"); S.introSeen = true; delete S.firstRun; save(); updateInstallBar(); }
