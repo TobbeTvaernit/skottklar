@@ -368,10 +368,10 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 .dscale .fill{background:var(--sel);opacity:.22}
 .dscale .zone{background:var(--blue);opacity:.6}
 .dist .dval input{border-bottom-color:var(--line)}
-.dscale{height:30px;touch-action:none;cursor:pointer;margin:0 6px 6px}
+.dscale{height:36px;touch-action:none;cursor:pointer;margin:0 6px 4px}
 .dscale .trk{height:7px;top:7px}
 .dscale .mk{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:4px}
-.dscale .lbls{top:19px}
+.dscale .lbls{top:25px}
 /* Klickrutorna i samma raster: pil, siffra, text och "eller håll" hamnar rakt under varandra */
 #v-shot #elevCard .big .val,#v-shot #windCard .big .val{font-size:clamp(44px,16cqw,62px);line-height:.95;min-width:1.12em;text-align:right;display:inline-block}
 #v-shot #elevCard .big .arrow,#v-shot #windCard .big .arrow{width:26px;flex:none;text-align:center;font-size:26px}
@@ -467,6 +467,7 @@ svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 .ap-box{background:var(--sheet);width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
 .ap-head{display:flex;align-items:center;justify-content:space-between}
 .ap-head h2{margin:0;font-size:21px}
+.ap-head .ibx{background:var(--ctl);border:0;color:var(--txt);border-radius:10px;width:38px;height:38px;font-size:17px;padding:0}
 .ap-search{width:100%;box-sizing:border-box;margin:10px 0 2px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:16px}
 .ap-cals{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 8px}
 .ap-cals.dim{opacity:.45}
@@ -672,7 +673,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
     <section class="islide">
       <h2>Gör den till din</h2>
       <ul class="i-tips">
-        <li><b>Lägg in ditt vapen och ammo</b> under Profiler – V0 och BC står på kartongen.</li>
+        <li><b>Lägg in ditt vapen och ammo</b> under Profiler – välj ammo från listan (Norma, Sako, Lapua) eller fyll i V0 och BC från kartongen.</li>
         <li><b>Skjut på bana och kalibrera</b> – då stämmer appen med just ditt vapen.</li>
         <li><b>Lägg appen på hemskärmen</b> – då fungerar den utan täckning. <a href="#" id="introInstall" class="ilink">Visa hur</a></li>
       </ul>
@@ -870,7 +871,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.2";
+const APP_VERSION = "6.3";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -942,8 +943,8 @@ const TIPS = {
       (max > q.zeroM ? `Med den här profilen ger <b>+4 cm på ${q.zeroM} m</b> att kulan håller sig inom ±5 cm från siktpunkten ut till cirka <b>${max} m</b>.` : "");
   },
   clickId: "Står på tornet (t.ex. \"1 click = ¼ MOA\" eller \"1 cm/100 m\") eller i kikarens manual. ¼ MOA ≈ 0,73 cm på 100 m. 0,1 mrad = 1 cm på 100 m.",
-  v0: "Utgångshastighet. Står på kartongen, t.ex. \"v0 810 m/s\". Kalibreringen räknar senare fram ditt vapens verkliga V0.",
-  bc: "Ballistisk koefficient – hur bra kulan behåller farten. Står på kartongen eller på tillverkarens hemsida, t.ex. \"BC G1 0,532\".",
+  v0: "Utgångshastighet. Fylls i om du väljer ammo från listan, annars står den på kartongen, t.ex. \"v0 810 m/s\". Kalibreringen räknar senare fram ditt vapens verkliga V0.",
+  bc: "Ballistisk koefficient – hur bra kulan behåller farten. Fylls i från ammolistan, annars står den på kartongen eller på tillverkarens hemsida, t.ex. \"BC G1 0,532\".",
   model: "Står det bara \"BC\" är det nästan alltid G1. G7 anges mest för långa matchkulor. Välj den som står vid siffran.",
   weightGr: "Står på kartongen i grain (gr) eller gram (g). 1 g = 15,43 gr. Används bara för att visa energi – påverkar inte klicken.",
   zeroTemp: "Temperaturen när du senast kontrollerade inskjutningen. Används för att räkna rätt när det är varmare eller kallare.",
@@ -964,7 +965,7 @@ function defaultProfiles() {
     weightGr: 144, bc: 0.532, model: "G1", v0: 810, v0Cal: null, refTemp: 15, tempSens: 0.5,
     sightHeightMm: 45, zeroM: 100, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: null, v0PerInch: 6,
     clickId: "moa25", clickUnit: "MOA", clickValue: 0.25, clickFactor: 1, reticle: "MOA", game: "tjader",
-    cals: [], note: "Exempelprofil – byt namn, ammo, V0 och BC till dina egna (står på kartongen). Exemplets data: Sako Range 144 gr, BC G1 0,532, V0 810 m/s."
+    cals: [], note: "Exempelprofil – byt namn och ammo till dina egna: välj från listan under Ammo eller fyll i V0 och BC från kartongen. Exemplets data: Sako Range 144 gr, BC G1 0,532, V0 810 m/s."
   }, {
     id: uid(), name: "Exempel – .308 Win", badge: ".308", ammoName: "Sako TRG Precision 174 gr (exempel)",
     weightGr: 174, bc: 0.467, model: "G1", v0: 800, v0Cal: null, refTemp: 15, tempSens: 0.5,
@@ -1229,36 +1230,43 @@ function pickAmmo(hintTxt, onPick) {
   let cal = guessCal(hintTxt) || AMMO_CALS[0], brand = "", q = "";
   const ov = document.createElement("div"); ov.className = "ammopick";
   const close = () => ov.remove();
+  ov.innerHTML = `<div class="ap-box">
+      <div class="ap-head"><h2>Välj ammo</h2><button class="ibx" data-x aria-label="Stäng">✕</button></div>
+      <input class="ap-search" id="apQ" type="search" placeholder="Sök, t.ex. super hammerhead 180" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <div class="ap-cals">${AMMO_CALS.map((c) => `<button class="chip" data-c="${c}">${c}</button>`).join("")}</div>
+      <div class="ap-brands">${["", "Norma", "Sako", "Lapua"].map((b) => `<button data-b="${b}">${b || "Alla"}</button>`).join("")}</div>
+      <div class="ap-list"></div>
+      <p class="small mut ap-foot">Värden från tillverkarnas webbplatser (${AMMO_DATE}). Jämför med kartongen – den gäller före listan. Saknas din? Fyll i själv.</p>
+    </div>`;
+  const qi = ov.querySelector("#apQ"), listEl = ov.querySelector(".ap-list");
+  // Sökning: alla ord ska finnas i "kaliber märke serie vikt" (gäller alla kalibrar)
+  const norm = (t) => t.toLowerCase().replace(/[×x]/g, "x").replace(/[,.]/g, "").replace(/-/g, "");
   const draw = () => {
-    // Sökning: alla ord ska finnas i "kaliber märke serie vikt" (gäller alla kalibrar)
-    const norm = (t) => t.toLowerCase().replace(/[×x]/g, "x").replace(/[,.]/g, "").replace(/-/g, "");
     const words = norm(q).split(/\s+/).filter(Boolean);
     const list = AMMO.filter((a) => (!brand || a[1] === brand) && (words.length
       ? words.every((w) => norm(`${a[0]} ${a[1]} ${a[2]} ${a[3]} gr`).includes(w))
       : a[0] === cal));
     const by = {}; list.forEach((a) => (by[a[1]] = by[a[1]] || []).push(a));
-    ov.innerHTML = `<div class="ap-box">
-      <div class="ap-head"><h2>Välj ammo</h2><button class="ibx" data-x aria-label="Stäng">✕</button></div>
-      <input class="ap-search" id="apQ" type="search" placeholder="Sök, t.ex. super hammerhead 180" value="${esc(q)}" autocomplete="off">
-      <div class="ap-cals ${q ? "dim" : ""}">${AMMO_CALS.map((c) => `<button class="chip ${c === cal && !q ? "on" : ""}" data-c="${c}">${c}</button>`).join("")}</div>
-      <div class="ap-brands">${["", "Norma", "Sako", "Lapua"].map((b) => `<button class="${b === brand ? "on" : ""}" data-b="${b}">${b || "Alla"}</button>`).join("")}</div>
-      <div class="ap-list">${Object.keys(by).map((b) => `<div class="ap-brand">${b}</div>` + by[b].map((a) => {
-        const i = AMMO.indexOf(a);
-        return `<button class="ap-item" data-i="${i}"><b>${a[2]} ${a[3]} gr${q ? ` <small class="mut">· ${a[0]}</small>` : ""}</b><span>${a[4]} m/s · BC ${fmt(a[5], 3)}${a[6] ? ` · pipa ${a[6]} mm` : ""}${a[8] ? ` · ${a[8]}` : ""}</span></button>`;
-      }).join("")).join("") || '<p class="small mut">Inget här.</p>'}</div>
-      <p class="small mut ap-foot">Värden från tillverkarnas webbplatser (${AMMO_DATE}). Jämför med kartongen – den gäller före listan. Saknas din? Fyll i själv.</p>
-    </div>`;
-    ov.querySelector("[data-x]").onclick = close;
-    ov.onclick = (e) => { if (e.target === ov) close(); };
-    ov.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cal = b.dataset.c; q = ""; draw(); });
-    const qi = ov.querySelector("#apQ");
-    qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; draw(); const n = ov.querySelector("#apQ"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} };
-    ov.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { brand = b.dataset.b; draw(); });
-    ov.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => {
-      const a = AMMO[+b.dataset.i];
-      close();
-      onPick({ cal: a[0], name: `${a[1]} ${a[2].replace(/ \(.*\)/, "")} ${a[3]} gr`, weightGr: a[3], v0: a[4], bc: a[5], model: "G1", testBarrelMm: a[6] || null, src: a[7] });
-    });
+    ov.querySelector(".ap-cals").classList.toggle("dim", !!words.length);
+    ov.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === cal && !words.length));
+    ov.querySelectorAll("[data-b]").forEach((b) => b.classList.toggle("on", b.dataset.b === brand));
+    listEl.innerHTML = Object.keys(by).map((b) => `<div class="ap-brand">${b}</div>` + by[b].map((a) => {
+      const i = AMMO.indexOf(a);
+      return `<button class="ap-item" data-i="${i}"><b>${esc(a[2])} ${a[3]} gr${words.length ? ` <small class="mut">· ${a[0]}</small>` : ""}</b><span>${a[4]} m/s · BC ${fmt(a[5], 3)}${a[6] ? ` · pipa ${a[6]} mm` : ""}${a[8] ? ` · ${esc(a[8])}` : ""}</span></button>`;
+    }).join("")).join("") || `<p class="small mut">${words.length ? "Inget hittades. Prova färre ord, t.ex. bara serien." : "Inget här."}</p>`;
+    listEl.scrollTop = 0;
+  };
+  ov.querySelector("[data-x]").onclick = close;
+  ov.onclick = (e) => { if (e.target === ov) close(); };
+  ov.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cal = b.dataset.c; q = ""; qi.value = ""; draw(); });
+  ov.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { brand = b.dataset.b; draw(); });
+  qi.oninput = () => { q = qi.value; draw(); };
+  qi.onkeydown = (e) => { if (e.key === "Enter") qi.blur(); }; // "Sök" på tangentbordet stänger det så listan syns
+  listEl.onclick = (e) => {
+    const b = e.target.closest("[data-i]"); if (!b) return;
+    const a = AMMO[+b.dataset.i];
+    close();
+    onPick({ cal: a[0], name: `${a[1]} ${a[2].replace(/ \(.*\)/, "")} ${a[3]} gr`, weightGr: a[3], v0: a[4], bc: a[5], model: "G1", testBarrelMm: a[6] || null, src: a[7] });
   };
   draw(); document.body.appendChild(ov);
 }
@@ -1272,6 +1280,7 @@ function solveAt(p, distances, c = cond()) {
 function show(v) {
   for (const s of ["shot", "table", "prof", "more"]) $("v-" + s).classList.toggle("hidden", s !== v);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  if (v === "shot") render();
   if (v === "table") renderTable();
   if (v === "prof") renderProfiles();
   if (v === "more") renderMore();
@@ -1417,7 +1426,7 @@ function render() {
   $("calmRow").classList.add("hidden"); // ingen extra rad när det är vindstilla – vind/temp syns längre ner
   $("wViz").innerHTML = windViz(S.cond.windClock, S.cond.windSpeed, calm ? 0 : driftCm);
   $("eViz").innerHTML = elevViz(pathCm);
-  requestAnimationFrame(() => { for (const id of ["wViz", "eViz"]) { const v = $(id); v.style.visibility = v.offsetWidth < 34 ? "hidden" : ""; } }); // för trångt → dölj hellre än krympa
+  requestAnimationFrame(() => { for (const id of ["wViz", "eViz"]) { const v = $(id); v.style.visibility = v.offsetWidth > 0 && v.offsetWidth < 34 ? "hidden" : ""; } }); // för trångt → dölj hellre än krympa
   if (calm) {
     $("wArrow").textContent = ""; $("wVal").textContent = "0";
     $("wUnit").innerHTML = S.cond.windSpeed === 0 ? "INGEN<br>VIND" : "INGEN<br>SIDVIND";
@@ -1685,7 +1694,7 @@ function newProfileWizard() {
       <div class="field"><label>Ett klick ändrar</label><select id="nwClick">${CLICKS.filter((c) => c.id !== "custom").map((c) => `<option value="${c.id}">${c.label}</option>`).join("")}</select><span class="hint">Står på tornet eller i kikarens manual. Annat värde? Välj under Ändra efteråt.</span></div>
       ${I("nwZero", "Inskjuten på (m)", "100", "numeric", "Där vapnet träffar mitt i.")}
     </fieldset>
-    <fieldset><legend>Ammo – från kartongen</legend>
+    <fieldset><legend>Ammo <span class="opt">lista eller kartong</span></legend>
       <button class="btn wide" id="nwPick" style="margin:2px 0 10px">📋 Välj från lista (Norma, Sako, Lapua)</button>
       ${I("nwAmmo", "Namn", "t.ex. Sako Range 168 gr")}
       <div class="grid2">
@@ -1717,10 +1726,10 @@ function newProfileWizard() {
       else if (!(bc > 0.05 && bc < 1.5)) err = "Fyll i BC från kartongen (t.ex. 0,45).";
       else if (!(zero >= 10 && zero <= 500)) err = "Inskjutningsavståndet verkar orimligt.";
       if (err) { alertNote(sh, err); return; }
-      const pk = picked && picked.name === ammo && picked.v0 === v0 ? picked : null;
-      const np = { id: uid(), name, badge: autoBadge(name + " " + ammo + " " + (pk ? pk.cal : "")), ammoName: ammo || "Ammo", weightGr: pk ? pk.weightGr : null,
+      const pk = picked && picked.name === ammo ? picked : null; // samma ammo kvar (V0 kan ha ändrats efter kartongen)
+      const np = { id: uid(), name, badge: autoBadge(pk ? pk.cal : name + " " + ammo), ammoName: ammo || "Ammo", weightGr: pk ? pk.weightGr : null,
         bc, model: q("#nwModel").value, v0, v0Cal: null, refTemp: 21, tempSens: 0.5,
-        sightHeightMm: 45, zeroM: zero, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: pk ? pk.testBarrelMm : null, v0PerInch: 6,
+        sightHeightMm: 45, zeroM: zero, zeroOffsetCm: 0, zeroTemp: 15, barrelMm: null, testBarrelMm: pk && pk.v0 === v0 ? pk.testBarrelMm : null, v0PerInch: 6,
         clickId: cl.id, clickUnit: cl.unit, clickValue: cl.val, clickFactor: 1, reticle: cl.unit, game: q("#nwGame").value, cals: [], note: "" };
       S.profiles.push(np); setActive(np.id); save(); closeSheet(); renderProfiles(); render();
       toast("Profil skapad och vald");
@@ -1729,8 +1738,14 @@ function newProfileWizard() {
 }
 // Kort etikett från namnet: "6,5 CM" → 6.5, ".308 Win" → .308
 function autoBadge(txt) {
-  const m = String(txt).match(/\.\d{2,3}\b|\b\d{1,2}[.,]\d{1,2}(?=x|\b)|\b\d{2}-\d{2}\b|\b\d{3}\b/i);
-  if (m) { const b = m[0].replace(",", "."); return /^\d{3}$/.test(b) ? "." + b : b; }
+  const t = String(txt).replace(/\b\d+(?:[.,]\d+)?\s*(?:gr|grain|g)\b/gi, " "); // kulvikt (180 gr, 11,7 g) är ingen kaliber
+  const m = t.match(/\.?\b\d{2}-\d{2}\b|\b\d[.,]?\d?\s*[x×]\s*\d{2}\b|\.\d{2,3}\b|\b\d{1,2}[.,]\d{1,2}(?=x|\b)|\b\d{3}\b/i);
+  if (m) {
+    let b = m[0].replace(",", ".").replace(/\s/g, "");
+    if (/^\.?\d{2}-\d{2}$/.test(b)) return b.replace(/^\./, ""); // 30-06
+    if (/[x×]/i.test(b)) { const x = b.split(/[x×]/i)[0]; return x.includes(".") ? x : b.replace(/x/i, "×"); } // 6.5×55 → 6.5, 8×57 → 8×57
+    return /^\d{3}$/.test(b) ? "." + b : b;
+  }
   return String(txt).trim().slice(0, 3).toUpperCase() || "•";
 }
 
@@ -1829,7 +1844,8 @@ function editProfile(id, isNew) {
     sh.querySelector("#ammoPick").onclick = () => pickAmmo(p.name + " " + p.ammoName + " " + p.badge, (a) => {
       const changed = a.v0 !== p.v0 || a.bc !== p.bc || p.model !== "G1";
       Object.assign(p, { ammoName: a.name, weightGr: a.weightGr, weightUnit: "gr", v0: a.v0, bc: a.bc, model: "G1", testBarrelMm: a.testBarrelMm });
-      if (!p.badge || p.badge === "?") p.badge = autoBadge(a.cal);
+      const autoTags = AMMO_CALS.map(autoBadge);
+      if (!p.badge || p.badge === "?" || (autoTags.includes(p.badge) && p.badge !== autoBadge(a.cal))) p.badge = autoBadge(a.cal);
       if (changed && (p.v0Cal || (p.cals && p.cals.length))) { p.v0Cal = null; p.cals = []; toast("Ny ammo – kalibreringen nollställd"); }
       else toast("Ammo ifylld från listan");
       save(); render(); editProfile(p.id);
@@ -2005,9 +2021,10 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "6.3": ["Rättat: profilens etikett kunde bli kulvikten (t.ex. \".180\") när ammo valdes från listan", "Sökningen i ammolistan fungerar smidigare på iPhone"],
   "6.2": ["Sök i ammolistan – skriv t.ex. \"super hammerhead\" eller \"oryx 180\"", "Fler laddningar, bl.a. Norma Odin (ny 2026), Sako Super Hammerhead .308 150/180 gr och Lapua Naturalis"],
   "6.1": ["Nya versioner kommer fram direkt när du har nät – även om appen legat öppen i bakgrunden"],
-  "6.0": ["Välj ammo från lista: över 80 laddningar från Norma, Sako och Lapua i 6,5×55, 6,5 CM, .308, .30-06, 9,3×62 och 8×57", "Finns under Profiler → Ny profil eller Ändra → Ammo"],
+  "6.0": ["Välj ammo från lista: över 100 laddningar från Norma, Sako och Lapua i 6,5×55, 6,5 CM, .308, .30-06, 9,3×62 och 8×57", "Finns under Profiler → Ny profil eller Ändra → Ammo"],
   "5.9": ["iPhone: texten högst upp hamnar inte längre under klockan/kameran", "iPhone: sidan hoppar inte när du byter till Profiler"],
   "5.7": ["Ny adress: tobbetvaernit.github.io/skottklar"],
   "5.6": ["Ny ikon i samma stil som appen", "Exempelprofilerna heter nu \"Exempel\" – byt till ditt eget vapen", "På iPhone: påminnelse om att installera innan du lägger in vapnet", "Den här rutan – så ser du vad som är nytt"],
