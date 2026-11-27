@@ -405,6 +405,33 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
+/* introduktion */
+.intro{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 18px)}
+.intro-skip{align-self:flex-end;margin-right:14px;background:none;border:0;color:var(--mut);font-size:15px;font-weight:600;padding:8px 6px;min-height:36px}
+.intro-view{flex:1;overflow:hidden;touch-action:pan-y}
+.intro-track{display:flex;height:100%;transition:transform .3s ease}
+.islide{flex:0 0 100%;box-sizing:border-box;padding:16px 26px;display:flex;flex-direction:column;justify-content:center;max-width:520px;margin:0 auto}
+.islide h2{font-size:27px;line-height:1.15;margin:18px 0 10px;letter-spacing:-.01em}
+.islide p{font-size:17px;line-height:1.5;color:var(--mut);margin:0}
+.i-demo{display:flex;flex-direction:column;gap:10px}
+.i-card{display:flex;align-items:center;gap:10px;border-radius:18px;padding:12px 18px;font-weight:800}
+.i-card.e{background:var(--t-elev);color:var(--acc)} .i-card.w{background:var(--t-wind);color:var(--blue)}
+.i-card b{font-size:24px;width:26px;text-align:center}
+.i-card .n{font-family:var(--num);font-size:54px;line-height:1;min-width:1.15em;text-align:right;letter-spacing:-.02em}
+.i-card .u{font-size:15px;line-height:1.15;color:var(--txt);letter-spacing:.04em}
+.i-steps,.i-tips{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:16px;font-size:16.5px;line-height:1.45}
+.i-steps li{display:flex;gap:14px;align-items:flex-start}
+.i-steps li>span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--sel);color:var(--onsel);display:grid;place-items:center;font-weight:800;font-size:17px}
+.i-steps .ok{color:var(--blue)}
+.i-tips li{padding-left:18px;position:relative}
+.i-tips li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.i-cta{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.i-cta .btn{width:100%;padding:15px;font-size:17px}
+.intro-foot{display:flex;align-items:center;justify-content:space-between;padding:0 22px;min-height:54px}
+.intro-foot .btn{min-width:130px;padding:13px 22px;font-size:17px}
+.i-dots{display:flex;gap:8px}
+.i-dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .2s}
+.i-dots i.on{width:24px;border-radius:4px;background:var(--acc)}
 .toast{position:fixed;display:flex;align-items:center;white-space:nowrap;left:50%;bottom:96px;transform:translateX(-50%);background:var(--blue);color:#0a1626;font-weight:700;border-radius:12px;padding:10px 16px;z-index:20}
 h1.page{font-size:22px;margin:4px 0 10px}
 
@@ -550,6 +577,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
   <fieldset><legend>Om</legend>
     <p class="small mut">Beräkningar med punktmassmodell (G1/G7) och standardtabeller. Resultatet är en uppskattning – kontrollskjut alltid på bana innan jakt. Spinndrift och lutning räknas inte (försumbart inom 300 m på plan mark).</p>
     <p class="small mut" id="verInfo"></p>
+    <button class="btn" id="introAgain" style="margin-top:8px">Visa introduktionen</button>
     <p class="small" style="margin-top:6px"><b>Skottklar Ballistik</b> · Skapad av Tobbe Tvärnit 2026</p>
   </fieldset>
 </section>
@@ -563,6 +591,43 @@ h1.page{font-size:22px;margin:4px 0 10px}
 
 <div id="sheetRoot"></div>
 
+<div class="intro hidden" id="intro" role="dialog" aria-label="Välkommen">
+  <button class="intro-skip" id="introSkip">Hoppa över</button>
+  <div class="intro-view"><div class="intro-track" id="introTrack">
+    <section class="islide">
+      <div class="i-demo">
+        <div class="i-card e"><b>▲</b><span class="n">10</span><span class="u">KLICK<br>UPP</span></div>
+        <div class="i-card w"><b>▶</b><span class="n">6</span><span class="u">KLICK<br>HÖGER</span></div>
+      </div>
+      <h2>Välkommen till Skottklar</h2>
+      <p>Appen räknar ut hur många klick du ska vrida på kikarsiktet – eller hur mycket du ska hålla över – för avstånd, vind och kyla.</p>
+    </section>
+    <section class="islide">
+      <h2>Så använder du den</h2>
+      <ol class="i-steps">
+        <li><span>1</span><div><b>Välj avstånd</b><br>Snabbval, dra på skalan eller −/+.</div></li>
+        <li><span>2</span><div><b>Ställ in vinden</b><br>Tryck på klockan där vinden kommer ifrån, välj styrka och temperatur.</div></li>
+        <li><span>3</span><div><b>Vrid klicken</b><br>Orange = höjd, blå = sida. Står det <b class="ok">✓ Mitt i</b> kan du sikta mitt i utan att vrida.</div></li>
+      </ol>
+    </section>
+    <section class="islide">
+      <h2>Gör den till din</h2>
+      <ul class="i-tips">
+        <li><b>Lägg in ditt vapen och ammo</b> under Profiler – V0 och BC står på kartongen.</li>
+        <li><b>Skjut på bana och kalibrera</b> – då stämmer appen med just ditt vapen.</li>
+        <li><b>Lägg appen på hemskärmen</b> – då fungerar den utan täckning.</li>
+      </ul>
+      <div class="i-cta">
+        <button class="btn pri" id="introProfile">Lägg in mitt vapen</button>
+        <button class="btn" id="introDone">Titta runt med exemplet</button>
+      </div>
+    </section>
+  </div></div>
+  <div class="intro-foot">
+    <div class="i-dots" id="introDots"><i></i><i></i><i></i></div>
+    <button class="btn pri" id="introNext">Nästa</button>
+  </div>
+</div>
 <script>
 /* Ballistikmotor: point-mass (3DOF) med G1/G7-dragtabeller.
    Enheter internt: SI (m, s, kg). Dragtabeller: standard BRL-tabeller (samma som py-ballisticcalc). */
@@ -745,7 +810,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "5.2";
+const APP_VERSION = "5.3";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -861,7 +926,7 @@ function defaultState() {
 let S;
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { S = Object.assign(defaultState(), JSON.parse(raw)); return; } } catch (e) {}
-  S = defaultState();
+  S = defaultState(); S.firstRun = true; // aldrig öppnad förut i den här webbläsaren
 }
 // Migrering: byt gammal Sako Range-data (från återförsäljare) mot kartongens data
 function migrate() {
@@ -1678,11 +1743,34 @@ $("impFile").onchange = async (e) => {
 
 $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
+/* ---------- introduktion första gången ---------- */
+let introPage = 0;
+function introGo(i) {
+  introPage = Math.max(0, Math.min(2, i));
+  $("introTrack").style.transform = `translateX(${-introPage * 100}%)`;
+  $("introDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === introPage));
+  $("introNext").classList.toggle("hidden", introPage === 2);
+  $("introSkip").classList.toggle("hidden", introPage === 2);
+}
+function showIntro() { $("intro").classList.remove("hidden"); introGo(0); }
+function closeIntro() { $("intro").classList.add("hidden"); S.introSeen = true; delete S.firstRun; save(); }
+$("introNext").onclick = () => introGo(introPage + 1);
+$("introSkip").onclick = closeIntro;
+$("introDone").onclick = closeIntro;
+$("introProfile").onclick = () => { closeIntro(); show("prof"); newProfileWizard(); };
+$("introAgain").onclick = showIntro;
+(function () { // svep mellan sidorna
+  let x0 = null; const el = $("intro").querySelector(".intro-view");
+  el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+  el.addEventListener("pointerup", (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) introGo(introPage + (dx < 0 ? 1 : -1)); });
+})();
+
 /* ---------- start ---------- */
 $("dayBtn").onclick = toggleDay;
 applyTheme();
 buildClock();
 render();
+if (S.firstRun && !S.introSeen) showIntro();
 if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
 save();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
