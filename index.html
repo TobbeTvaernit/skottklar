@@ -377,7 +377,7 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 .dist .dval input{border-bottom-color:var(--line)}
 .dscale{height:36px;touch-action:none;cursor:pointer;margin:0 6px 4px}
 .dscale .trk{height:7px;top:7px}
-.dscale .mk{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:4px}
+.dscale .mk{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:4px;z-index:3}
 .dscale .lbls{top:25px}
 /* Klickrutorna i samma raster: pil, siffra, text och "eller håll" hamnar rakt under varandra */
 #v-shot #elevCard .big .val,#v-shot #windCard .big .val{font-size:clamp(44px,16cqw,62px);line-height:.95;min-width:1.12em;text-align:right;display:inline-block}
@@ -915,7 +915,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.8";
+const APP_VERSION = "6.9";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2065,7 +2065,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
-  "6.8": ["Avståndsskalan är nu orange, som höjdklicken"],
+  "6.9": ["Avståndsskalan är nu orange, som höjdklicken"],
   "6.6": ["Kalibrera har fått en tydligare knapp längst ner på Skjut"],
   "6.5": ["Nytt ljust tema: mer färg, klickrutorna i helfärg och mörk meny", "Det mörka temat är oförändrat – byt med månen uppe till höger"],
   "6.4": ["Guiden visar nu Skjut- och Tabell-sidorna i menyn längst ner"],
