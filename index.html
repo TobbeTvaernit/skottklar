@@ -370,9 +370,10 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 .clock .selc{fill:var(--sel)}
 .clock .gust path{fill:none;stroke:var(--blue);stroke-linecap:round;stroke-linejoin:round}
 .clock .selt{fill:var(--onsel)!important}
-.dscale .mk{border-color:var(--sel)!important;background:var(--bg)}
+.dscale .mk{border-color:var(--acc)!important;background:var(--bg)}
 .dscale .fill{background:var(--sel);opacity:.22}
-.dscale .zone{background:var(--blue);opacity:.6}
+.dscale .zone{background:#f5a66a;opacity:1}
+[data-theme=mork] .dscale .zone{background:#b96f35}
 .dist .dval input{border-bottom-color:var(--line)}
 .dscale{height:36px;touch-action:none;cursor:pointer;margin:0 6px 4px}
 .dscale .trk{height:7px;top:7px}
@@ -914,7 +915,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.6";
+const APP_VERSION = "6.7";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2064,6 +2065,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "6.7": ["Avståndsskalan är nu orange, som höjdklicken"],
   "6.6": ["Kalibrera har fått en tydligare knapp längst ner på Skjut"],
   "6.5": ["Nytt ljust tema: mer färg, klickrutorna i helfärg och mörk meny", "Det mörka temat är oförändrat – byt med månen uppe till höger"],
   "6.4": ["Guiden visar nu Skjut- och Tabell-sidorna i menyn längst ner"],
