@@ -351,8 +351,14 @@ legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 .step .mid{background:transparent;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}
 .chip.on{background:var(--sel);color:var(--onsel);border-color:var(--sel)}
 /* Kalibrera: egen stil – streckad kontur, ingen fyllning */
-#v-shot #calBtn{background:transparent;border:1.5px dashed var(--line);color:var(--mut);font-weight:500;margin-top:12px!important;padding:12px}
-#v-shot #calBtn .acc{color:var(--txt);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut)}
+#v-shot #calBtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:16px;background:var(--ctl);color:var(--txt);text-align:left}
+#v-shot #calBtn:active{filter:brightness(.95)}
+#v-shot #calBtn .ci{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sel);color:var(--onsel);display:grid;place-items:center}
+#v-shot #calBtn .ci svg{width:22px;height:22px}
+#v-shot #calBtn .ct{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+#v-shot #calBtn .ct b{font-size:17px}
+#v-shot #calBtn .ct small{font-size:13px;color:var(--mut)}
+#v-shot #calBtn .cv{flex:none;font-size:28px;line-height:1;color:var(--mut)}
 /* menyn: egen färg på hela raden, vald flik orange */
 :root:not([data-theme]){--nav:#22272e}
 [data-theme=blagul]{--nav:#1a2638}
@@ -582,7 +588,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
     </div>
   </div>
 
-  <button class="btn wide ghost" style="margin-top:6px" id="calBtn">Stämde det inte? <b class="acc">Kalibrera mot verkligheten</b></button>
+  <button id="calBtn"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span class="ct"><b>Kalibrera</b><small>Träffade det inte? Justera efter dina skott</small></span><span class="cv">›</span></button>
   <div class="hidden" id="footInfo"></div>
 </section>
 
@@ -908,7 +914,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.5";
+const APP_VERSION = "6.6";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2058,6 +2064,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "6.6": ["Kalibrera har fått en tydligare knapp längst ner på Skjut"],
   "6.5": ["Nytt ljust tema: mer färg, klickrutorna i helfärg och mörk meny", "Det mörka temat är oförändrat – byt med månen uppe till höger"],
   "6.4": ["Guiden visar nu Skjut- och Tabell-sidorna i menyn längst ner"],
   "6.3": ["Rättat: profilens etikett kunde bli kulvikten (t.ex. \".180\") när ammo valdes från listan", "Sökningen i ammolistan fungerar smidigare på iPhone"],
