@@ -915,7 +915,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "6.9";
+const APP_VERSION = "7.0";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1329,8 +1329,38 @@ function show(v) {
   if (v === "prof") renderProfiles();
   if (v === "more") renderMore();
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  syncBack();
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => show(b.dataset.v));
+
+/* Bakåt-gest (Android) / bakåtknapp: stäng det som är öppet steg för steg i stället för att stänga appen.
+   Vi håller en "vakt"-post i historiken så länge något är öppet (ruta, lista, annan sida än Skjut). */
+let backIgnore = false;
+const curView = () => (document.querySelector("nav button.on") || {}).dataset?.v || "shot";
+const introOpen = () => !$("intro").classList.contains("hidden");
+function backNeeded() {
+  return !!document.querySelector(".ammopick,.tippop,#sheetRoot .sheet") || (introOpen() ? introPage > 0 || !S.firstRun : curView() !== "shot");
+}
+function syncBack() {
+  clearTimeout(syncBack.t);
+  syncBack.t = setTimeout(() => {
+    const guarded = !!(history.state && history.state.skBack);
+    if (backNeeded() && !guarded) history.pushState({ skBack: 1 }, "");
+    else if (!backNeeded() && guarded) { backIgnore = true; history.back(); }
+  }, 0);
+}
+window.addEventListener("popstate", () => {
+  if (backIgnore) { backIgnore = false; return; }
+  const pick = [...document.querySelectorAll(".ammopick")].pop();
+  const tip = document.querySelector(".tippop");
+  if (pick) pick.remove();
+  else if (tip) tip.remove();
+  else if (document.querySelector("#sheetRoot .sheet")) closeSheet();
+  else if (introOpen()) { if (introPage > 0) introGo(introPage - 1); else if (!S.firstRun) closeIntro(); }
+  else if (!introOpen() && curView() !== "shot") show("shot");
+  syncBack();
+});
+new MutationObserver(syncBack).observe(document.body, { childList: true });
 
 /* Avståndsskalan: tryck eller dra för att välja avstånd (steg som −/+) */
 (function () {
@@ -1553,8 +1583,9 @@ function openSheet(html, onMount) {
   const sh = root.firstChild;
   sh.onclick = (e) => { if (e.target === sh) closeSheet(); };
   if (onMount) onMount(sh);
+  syncBack();
 }
-function closeSheet() { $("sheetRoot").innerHTML = ""; }
+function closeSheet() { $("sheetRoot").innerHTML = ""; syncBack(); }
 
 function pickProfile() {
   openSheet(`<h2>Välj profil</h2><div class="plist">${S.profiles.map((p) => `
@@ -2065,6 +2096,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.0": ["Bakåt-gesten på Android stänger inte längre appen – den stänger rutan som är öppen eller går tillbaka till Skjut"],
   "6.9": ["Avståndsskalan är nu orange, som höjdklicken"],
   "6.6": ["Kalibrera har fått en tydligare knapp längst ner på Skjut"],
   "6.5": ["Nytt ljust tema: mer färg, klickrutorna i helfärg och mörk meny", "Det mörka temat är oförändrat – byt med månen uppe till höger"],
@@ -2153,9 +2185,10 @@ function introGo(i) {
   $("introDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === introPage));
   $("introNext").classList.toggle("hidden", introPage === last);
   $("introSkip").classList.toggle("hidden", introPage === last);
+  syncBack();
 }
 function showIntro() { $("intro").classList.remove("hidden"); introGo(0); }
-function closeIntro() { $("intro").classList.add("hidden"); S.introSeen = true; delete S.firstRun; save(); updateInstallBar(); }
+function closeIntro() { $("intro").classList.add("hidden"); syncBack(); S.introSeen = true; delete S.firstRun; save(); updateInstallBar(); }
 $("introNext").onclick = () => introGo(introPage + 1);
 $("introSkip").onclick = closeIntro;
 $("introDone").onclick = closeIntro;
