@@ -278,6 +278,8 @@ nav button svg{width:22px;height:22px}
 legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 #eAlt.inzone .av,#wAlt.inzone .av{color:var(--blue);font-size:clamp(20px,7cqw,26px)}
 #eAlt.inzone .al,#wAlt.inzone .al{color:var(--blue)}
+.zonebar .zt{font-weight:600;opacity:.8}
+.okt{color:var(--mut);font-weight:800}
 .alt .al .alh{color:var(--mut)}
 .zonebar{display:flex;flex-direction:column;gap:2px;background:var(--blued);border:1px solid var(--blue);border-radius:14px;padding:10px 14px;margin:0 0 10px}
 .zonebar b{color:var(--blue);font-size:17px}
@@ -915,7 +917,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.0";
+const APP_VERSION = "7.1";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -952,14 +954,36 @@ function zoneOf(p) {
 }
 // Avståndsintervall där kulan håller sig inom ±zon/2 från siktpunkten (med aktuella förhållanden)
 const rangeTxt = (r) => r.from <= 25 ? `upp till ${r.to} m` : `${r.from}–${r.to} m`;
-// Gemensam kontroll: träffen (höjd och sida tillsammans) ska rymmas i cirkeln
-const inZone = (pathCm, driftCm, z) => Math.hypot(pathCm, driftCm) <= zoneTol(z);
+// Skyttens egen spridning: gruppens diameter i cm på 100 m (fält). Tomt = 6 cm ≈ 2 MOA.
+const DEF_GROUP = 6;
+const groupOf = (p) => (+p.groupCm > 0 ? +p.groupCm : DEF_GROUP);
+const spreadR = (p, d) => groupOf(p) / 2 * d / 100; // spridningens radie i cm på avståndet d
+// Längsta avstånd där din spridning ensam ryms i zonen
+const reachOf = (p, z) => Math.floor(z.cm / 2 / (groupOf(p) / 2) * 100);
+/* Gemensam kontroll: kulans avvikelse (höjd + sida) PLUS din spridning ska rymmas i zonen.
+   "ok"    = ryms med 20 % marginal kvar (felbedömt avstånd m.m.)  → ✓ Mitt i
+   "tight" = ryms precis, utan marginal                             → ≈ Mitt i, liten marginal
+   "far"   = din spridning är redan större än zonen på detta avstånd
+   "out"   = ryms inte → vrid/håll                                                              */
+function zoneLevel(pathCm, driftCm, z, p, d) {
+  const R = z.cm / 2, s = spreadR(p, d), off = Math.hypot(pathCm, driftCm);
+  if (s >= R) return "far";
+  if (off + s <= R * (1 - ZONE_MARGIN)) return "ok";
+  if (off + s <= R) return "tight";
+  return "out";
+}
+const inZone = (pathCm, driftCm, z, p, d) => ["ok", "tight"].includes(zoneLevel(pathCm, driftCm, z, p, d));
 const windTxt = (c) => c.windSpeed > 0 ? ` · ${c.windSpeed} m/s kl ${hourTxt(c.windClock)}` : "";
 function holdCenterRange(p, c, z) {
   const ds = []; for (let d = 10; d <= 400; d++) ds.push(d);
-  const r = Ballistics.solve(p, c, ds); let from = null, to = null; // med aktuell vind
-  for (const d of ds) { const ok = r[d] && inZone(r[d].path * 100, r[d].drift * 100, z); if (ok) { if (from === null) from = d; to = d; } else if (from !== null) break; }
-  return from === null ? null : { from, to };
+  const r = Ballistics.solve(p, c, ds); let from = null, to = null, tTo = null; // med aktuell vind
+  for (const d of ds) {
+    const lv = r[d] ? zoneLevel(r[d].path * 100, r[d].drift * 100, z, p, d) : "out";
+    if (lv === "ok") { if (from === null) from = d; to = d; tTo = d; }
+    else if (lv === "tight" && from !== null) tTo = d;
+    else if (from !== null) break;
+  }
+  return from === null ? null : { from, to, tTo };
 }
 
 /* ---------- tips (ⓘ) i profilen ---------- */
@@ -998,7 +1022,8 @@ const TIPS = {
   tempSens: "Hur mycket V0 ändras per grad. Tillverkarna anger det sällan; 0,5 m/s per °C är en uppskattning. Kalibrera både kallt och varmt för exakt värde.",
   refTemp: "Temperaturen som kartongens V0 gäller vid. Branschstandard är oftast 21 °C.",
   badge: "Kort text i rutan bredvid namnet, t.ex. 6.5 eller .308.",
-  game: "Appen visar då hur långt du kan sikta mitt i utan att klicka. Kulan får avvika högst 80 % av zonens halva diameter – resten är marginal för din spridning och felbedömt avstånd. Förvalen är försiktiga uppskattningar av vitala zonen i rent sidoskott: <b>älg/kronvilt 23 cm</b> (samma som finska skjutprovet), <b>rådjur 15 cm</b>, <b>tjäder 10 cm</b>, <b>orre 7 cm</b>. Snett skott eller djur i rörelse = mindre zon. Välj \"Egen storlek\" för annat.",
+  groupCm: "Hur stor grupp du skjuter i jaktställning – inte på banan från bänk. Ange gruppens diameter i cm på 100 m (1 MOA ≈ 3 cm). Spridningen växer med avståndet och räknas in när appen säger \"mitt i\". Lämnar du tomt används 6 cm (≈ 2 MOA).",
+  game: "Appen visar då hur långt du kan sikta mitt i utan att klicka. Kulans avvikelse plus din egen spridning ska rymmas i zonen. <b>✓ Mitt i</b> = ryms med 20 % marginal kvar. <b>≈ Mitt i</b> = ryms precis, liten marginal – vrid hellre om du hinner. Förvalen är försiktiga uppskattningar av vitala zonen i rent sidoskott: <b>älg/kronvilt 23 cm</b> (samma som finska skjutprovet), <b>rådjur 15 cm</b>, <b>tjäder 10 cm</b>, <b>orre 7 cm</b>. Snett skott eller djur i rörelse = mindre zon. Välj \"Egen storlek\" för annat.",
 };
 
 /* ---------- standarddata ---------- */
@@ -1468,10 +1493,13 @@ function render() {
     $("eUnit").innerHTML = eClicks === 0 ? "KLICK<br>LIGGER MITT I" : `KLICK<br>${up ? "UPP" : "NER"}`;
     $("eSub").innerHTML = "";
     const z = zoneOf(p);
-    const zoneOk = z && inZone(pathCm, S.cond.windSpeed > 0 ? driftCm : 0, z);
-    if (zoneOk) {
-      // Inom träffzonen: man kan sikta mitt i utan att klicka
-      $("eAlt").innerHTML = altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", Math.abs(pathCm) < 0.5 ? `inom ±${tolTxt(z)} cm` : `${fmt(Math.abs(pathCm), 1)} cm ${pathCm < 0 ? "lågt" : "högt"}`);
+    const lvE = z ? zoneLevel(pathCm, S.cond.windSpeed > 0 ? driftCm : 0, z, p, S.distance) : "out";
+    if (lvE === "ok" || lvE === "tight") {
+      // Inom träffzonen även med din spridning: man kan sikta mitt i utan att klicka
+      const pos = Math.abs(pathCm) < 0.5 ? "" : `${fmt(Math.abs(pathCm), 1)} cm ${pathCm < 0 ? "lågt" : "högt"}`;
+      $("eAlt").innerHTML = lvE === "ok"
+        ? altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", pos || "god marginal")
+        : altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "≈ Mitt i", "", (pos ? pos + " · " : "") + "liten marginal");
       $("eAlt").classList.add("inzone");
     } else {
       $("eAlt").classList.remove("inzone");
@@ -1513,9 +1541,10 @@ function render() {
       $("wUnit").innerHTML = `KLICK<br>${goRight ? "HÖGER" : "VÄNSTER"}`;
       $("wSub").innerHTML = "";
       const zw = zoneOf(p);
-      if (zw && inZone(pathCm, driftCm, zw)) {
-        // Inom träffzonen i sidled: man kan sikta mitt i utan att hålla för vinden
-        $("wAlt").innerHTML = altHtml(`${esc(zw.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", `${fmt(Math.abs(driftCm), 1)} cm ${goRight ? "vänster" : "höger"}`);
+      const lvW = zw ? zoneLevel(pathCm, driftCm, zw, p, S.distance) : "out";
+      if (lvW === "ok" || lvW === "tight") {
+        // Inom träffzonen i sidled även med din spridning: man kan sikta mitt i utan att hålla för vinden
+        $("wAlt").innerHTML = altHtml(`${esc(zw.name)} <span class="alh">håll</span>`, lvW === "ok" ? "✓ Mitt i" : "≈ Mitt i", "", `${fmt(Math.abs(driftCm), 1)} cm ${goRight ? "vänster" : "höger"}${lvW === "ok" ? "" : " · liten marginal"}`);
         $("wAlt").classList.add("inzone");
       } else {
         $("wAlt").classList.remove("inzone");
@@ -1698,9 +1727,11 @@ function renderTable() {
   const res = solveAt(p, ds, { ...c, windSpeed: 0 });
   const z = zoneOf(p), zr = z ? holdCenterRange(p, c, z) : null;
   $("zoneBar").classList.toggle("hidden", !z);
+  const reach = z ? reachOf(p, z) : 0;
+  const reachTxt = z && reach <= S.maxDist ? ` · över ${reach} m är din spridning större än zonen` : "";
   if (z) $("zoneBar").innerHTML = zr
-    ? `<b>✓ Sikta mitt i: ${rangeTxt(zr)}</b><span>${esc(z.name)} ${z.cm} cm · kulan inom ±${tolTxt(z)} cm (20 % marginal) · ${c.tempC} °C${windTxt(c)}</span>`
-    : `<b>Kulan håller sig inte inom ±${tolTxt(z)} cm</b><span>Kontrollera inskjutningen.</span>`;
+    ? `<b>✓ Sikta mitt i: ${rangeTxt(zr)}${zr.tTo > zr.to ? ` <span class="zt">≈ liten marginal till ${zr.tTo} m</span>` : ""}</b><span>${esc(z.name)} ${z.cm} cm · din spridning ${fmt(groupOf(p), 1)} cm på 100 m · ${c.tempC} °C${windTxt(c)}${reachTxt}</span>`
+    : `<b>Sikta mitt i räcker inte på något avstånd</b><span>${esc(z.name)} ${z.cm} cm · din spridning ${fmt(groupOf(p), 1)} cm på 100 m. Kontrollera inskjutningen eller spridningen i profilen.</span>`;
   // Vindkolumn: med vind inlagd i Skjut visas hela klick för just den vinden, annars cm per 1 m/s full sidvind
   const hasWind = c.windSpeed > 0 && Math.abs(Math.sin(c.windClock * Math.PI / 6)) > 0.2;
   const REF_WIND = 2; // standard sidvind i tabellen när ingen vind är inlagd
@@ -1721,8 +1752,8 @@ function renderTable() {
     } else {
       wCell = `<span class="wk">${Math.abs(Math.round(wk.wind))} kl</span><br><span class="wcm">${cmHalf(w.drift * 100, true)}</span>`;
     }
-    const inz = zr && d >= zr.from && d <= zr.to;
-    h += `<tr class="${d === S.distance ? "hl" : ""} ${inz ? "inz" : ""}"><td class="num">${d} m${inz ? ' <span class="ok">✓</span>' : ""}</td><td class="k">${e > 0 ? "↑" : e < 0 ? "↓" : ""}${Math.abs(e)}</td>${showAng ? `<td>${fmt(ang, 2)}</td>` : ""}<td>${cmHalf(r.path * 100)}</td><td>${wCell}</td></tr>`;
+    const inz = zr && d >= zr.from && d <= zr.to, inzt = !inz && zr && d > zr.to && d <= zr.tTo;
+    h += `<tr class="${d === S.distance ? "hl" : ""} ${inz ? "inz" : ""}"><td class="num">${d} m${inz ? ' <span class="ok">✓</span>' : inzt ? ' <span class="okt">≈</span>' : ""}</td><td class="k">${e > 0 ? "↑" : e < 0 ? "↓" : ""}${Math.abs(e)}</td>${showAng ? `<td>${fmt(ang, 2)}</td>` : ""}<td>${cmHalf(r.path * 100)}</td><td>${wCell}</td></tr>`;
   }
   $("tbl").innerHTML = h + "</tbody>";
 }
@@ -1871,6 +1902,7 @@ function editProfile(id, isNew) {
     <fieldset><legend>Jakt ${V}</legend>
       <div class="field"><label>Jagar främst${OPT}${I("game")}</label><select data-k="game">${GAME.map((g) => `<option value="${g.id}" ${g.id === (p.game || "") ? "selected" : ""}>${g.name}${g.cm && g.id !== "egen" ? ` – träffzon ${g.cm} cm` : ""}</option>`).join("")}</select></div>
       <div class="${p.game === "egen" ? "" : "hidden"}" id="zoneRow">${F("zoneCm", "Träffzon, diameter (cm)", "", "decimal")}</div>
+      ${F("groupCm", "Din spridning i fält (cm på 100 m)", "", "decimal")}
       <div class="small" id="zoneInfo" style="margin-top:2px"></div>
     </fieldset>
     <details class="adv"><summary>Avancerade inställningar <span class="opt">valfritt</span></summary>
@@ -1929,7 +1961,9 @@ function editProfile(id, isNew) {
       const z = zoneOf(p), el = sh.querySelector("#zoneInfo");
       if (!z) { el.innerHTML = '<span class="mut">Välj vilt så visar appen hur långt du kan sikta mitt i utan att klicka.</span>'; return; }
       const r = holdCenterRange(p, cond(), z);
-      el.innerHTML = r ? `<span style="color:var(--blue);font-weight:700">Sikta mitt i (±${tolTxt(z)} cm): ${rangeTxt(r)}</span> <span class="mut">vid ${cond().tempC} °C${windTxt(cond())}</span>` : '<span class="mut">Kulan håller sig inte inom zonen – kontrollera inskjutningen.</span>';
+      const g = groupOf(p), moa = g / 2.909;
+      el.innerHTML = (r ? `<span style="color:var(--blue);font-weight:700">Sikta mitt i: ${rangeTxt(r)}${r.tTo > r.to ? ` (≈ liten marginal till ${r.tTo} m)` : ""}</span>` : '<span style="font-weight:700">Sikta mitt i räcker inte på något avstånd.</span>')
+        + ` <span class="mut">Med din spridning ${fmt(g, 1)} cm ≈ ${fmt(moa, 1)} MOA${p.groupCm ? "" : " (standard)"} · vid ${cond().tempC} °C${windTxt(cond())} · spridningen ryms i zonen till ${reachOf(p, z)} m.</span>`;
     };
     zoneInfo();
     sh.querySelector('[data-k="game"]').addEventListener("change", (e) => sh.querySelector("#zoneRow").classList.toggle("hidden", e.target.value !== "egen"));
@@ -1942,6 +1976,7 @@ function editProfile(id, isNew) {
         else if (k === "zeroOffsetCm") o[k] = num(el.value, 0);
         else if (["barrelMm", "testBarrelMm"].includes(k)) { const v = num(el.value, NaN); o[k] = v > 0 ? v : null; }
         else if (k === "sightHeightMm" || k === "zoneCm") o[k] = num(el.value, NaN);
+        else if (k === "groupCm") { const v = num(el.value, NaN); o[k] = v > 0 ? v : null; }
         else o[k] = num(el.value, p[k]);
       });
       const c = CLICKS.find((x) => x.id === o.clickId);
@@ -1952,6 +1987,7 @@ function editProfile(id, isNew) {
       if (!(o.sightHeightMm > 0)) o.sightHeightMm = 45; // tomt = standard 45 mm
       if (!(o.sightHeightMm > 0 && o.sightHeightMm < 150)) return "Siktehöjd verkar orimlig.";
       if (o.game === "egen" && !(o.zoneCm > 0)) o.zoneCm = 10;
+      if (o.groupCm != null && !(o.groupCm >= 0.5 && o.groupCm <= 40)) return "Spridningen verkar orimlig (cm på 100 m, t.ex. 3–8).";
       if (!(o.clickValue > 0)) return "Klickvärde saknas.";
       if (!(o.clickFactor > 0.5 && o.clickFactor < 1.5)) return "Klickfaktor verkar orimlig (normalt 0,9–1,1).";
       const ammoChanged = ["v0", "bc", "model"].some((k) => String(o[k]) !== String(p[k])); // kulvikten påverkar inte banan
@@ -2096,6 +2132,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.1": ["\"Mitt i\" räknar nu med din egen spridning – ange den under Profiler → Ändra → Jakt (standard 6 cm på 100 m ≈ 2 MOA)", "✓ Mitt i = god marginal, ≈ Mitt i = liten marginal – vrid hellre", "Tabellen visar hur långt din spridning räcker för valt vilt"],
   "7.0": ["Bakåt-gesten på Android stänger inte längre appen – den stänger rutan som är öppen eller går tillbaka till Skjut"],
   "6.9": ["Avståndsskalan är nu orange, som höjdklicken"],
   "6.6": ["Kalibrera har fått en tydligare knapp längst ner på Skjut"],
