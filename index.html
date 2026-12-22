@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1724">
+<meta name="theme-color" content="#e4e7eb">
+<script>
+// Körs före första bilden: rätt tema direkt och inget halvfärdigt innehåll syns (annars "hackar" starten)
+(function () {
+  // Temat läses från en kaka, INTE localStorage: läsning så här tidigt kan ge tomt svar och riskera sparade profiler
+  var h = document.documentElement, dark = /(?:^|; )skTema=mork/.test(document.cookie);
+  if (dark) { h.dataset.theme = "mork"; document.querySelector('meta[name="theme-color"]').content = "#1b1e23"; }
+  h.classList.add("boot"); setTimeout(function () { h.classList.remove("boot"); }, 3000); // skydd: visas alltid till slut
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Skottklar Ballistik</title>
@@ -21,6 +30,7 @@
   --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.boot body{visibility:hidden}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit;color:inherit}
@@ -278,6 +288,7 @@ nav button svg{width:22px;height:22px}
 legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 #eAlt.inzone .av,#wAlt.inzone .av{color:var(--blue);font-size:clamp(20px,7cqw,26px)}
 #eAlt.inzone .al,#wAlt.inzone .al{color:var(--blue)}
+#v-shot .alt .far{display:inline-block;font-size:17px;line-height:1.3;white-space:nowrap;letter-spacing:0}
 .zonebar .zt{font-weight:600;opacity:.8}
 .okt{color:var(--mut);font-weight:800}
 .alt .al .alh{color:var(--mut)}
@@ -433,6 +444,8 @@ svg text{-webkit-user-select:none;user-select:none;pointer-events:none}
 /* introduktion */
 .intro{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 18px)}
 .intro-skip{align-self:flex-end;margin-right:max(14px, calc((100% - 540px) / 2));background:none;border:0;color:var(--mut);font-size:15px;font-weight:600;padding:8px 6px;min-height:36px}
+body:has(#intro:not(.hidden)) .sheet{z-index:70}
+body:has(#intro:not(.hidden)) .toast{z-index:80}
 .intro-view{flex:1;overflow:hidden;touch-action:pan-y}
 .intro-track{display:flex;height:100%;transition:transform .3s ease}
 .islide{flex:0 0 100%;min-width:100%;box-sizing:border-box;padding:16px max(26px, calc((100% - 520px) / 2));display:flex;flex-direction:column;justify-content:center}
@@ -673,9 +686,10 @@ h1.page{font-size:22px;margin:4px 0 10px}
 
 <div id="sheetRoot"></div>
 
+<div class="installbar hidden" id="updBar" style="z-index:7"><span><b>Ny version finns.</b> Vind och avstånd behålls.</span><button class="btn pri" id="updGo">Uppdatera</button><button class="ibx" id="updClose" aria-label="Senare">✕</button></div>
 <div class="installbar hidden" id="installBar"><span>📲 <b>Installera Skottklar</b> på hemskärmen – då fungerar den utan täckning.</span><button class="btn pri" id="ibShow">Visa hur</button><button class="ibx" id="ibClose" aria-label="Stäng">✕</button></div>
 <div class="intro hidden" id="intro" role="dialog" aria-label="Välkommen">
-  <button class="intro-skip" id="introSkip">Hoppa över</button>
+  <button class="intro-skip" id="introSkip">Stäng ✕</button>
   <div class="intro-view"><div class="intro-track" id="introTrack">
     <section class="islide">
       <div class="i-demo">
@@ -917,7 +931,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.1";
+const APP_VERSION = "7.2";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1076,11 +1090,14 @@ function save() { S.lastUsed = Date.now(); try { localStorage.setItem(KEY, JSON.
 load();
 migrate();
 S.mode = "dial";
-S.cond.windSpeed = 0; // vinden nollställs alltid när appen öppnas
-// Nytt pass: har appen inte använts på 6 timmar nollställs väder och avstånd (profil, kalibrering och tema sparas)
+// Vinden nollställs när appen öppnas på nytt – men inte när telefonen eller en uppdatering laddar om den mitt i passet
+let sameVisit = false;
+try { sameVisit = sessionStorage.getItem("sk.live") === "1"; sessionStorage.setItem("sk.live", "1"); } catch (e) {}
+if (!sameVisit || !S.lastUsed || Date.now() - S.lastUsed > 6 * 3600e3) S.cond.windSpeed = 0;
+// Nytt pass: har appen inte använts på 6 timmar nollställs vind och avstånd (temperatur, profil, kalibrering och tema sparas)
 const NEW_SESSION_H = 6;
 const newSession = S.lastUsed && (Date.now() - S.lastUsed) > NEW_SESSION_H * 3600e3;
-if (newSession) { S.cond.tempC = RESET_TEMP; S.cond.windClock = 3; S.distance = Math.round(prof().zeroM || 100); } // avstånd = inskjutningsavståndet
+if (newSession) { S.cond.windClock = 3; S.distance = Math.round(prof().zeroM || 100); } // avstånd = inskjutningsavståndet
 if (S.maxDist === 300) S.maxDist = 350;
 
 /* ---------- hjälpare ---------- */
@@ -1096,14 +1113,14 @@ function clickShort(p) {
   return fmt(p.clickValue, 3).replace(/,?0+$/, "") + " " + (p.clickUnit === "MRAD" ? "mrad" : "MOA");
 }
 function cond() { return S.cond; }
-function toast(msg, undoFn) {
+function toast(msg, undoFn, ms) {
   document.querySelectorAll(".toast").forEach((x) => x.remove());
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
   if (undoFn) {
     const b = document.createElement("button"); b.className = "undo"; b.textContent = "Ångra";
     b.onclick = () => { undoFn(); t.remove(); }; t.appendChild(b);
   }
-  document.body.appendChild(t); setTimeout(() => t.remove(), undoFn ? 5000 : 2200);
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || (undoFn ? 5000 : 2200));
 }
 // "KALIBRERAD 2026-11-26" (datum från senaste kalibreringen)
 function calBadge(p, short) {
@@ -1172,8 +1189,8 @@ const AMMO = [
   ["6,5×55", "Norma", "Jaktmatch (övning)", 124, 820, 0.331, 610, "norma-ammunition.com", ""],
   ["6,5×55", "Norma", "Odin (blyfri)", 120, 860, 0.35, 610, "norma-ammunition.com", "ny 2026"],
   ["6,5×55", "Norma", "Oryx", 156, 760, 0.348, 610, "norma-ammunition.com", ""],
-  ["6,5×55", "Norma", "Oryx Silencer", 156, 780, 0.348, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
-  ["6,5×55", "Norma", "Tipstrike", 140, 790, 0.428, 610, "norma-ammunition.com", ""],
+  ["6,5×55", "Norma", "Oryx Silencer", 156, 780, 0.348, 500, "norma-ammunition.com", "för kort pipa/dämpare · utgår 2026"],
+  ["6,5×55", "Norma", "Tipstrike", 140, 790, 0.428, 610, "norma-ammunition.com", "utgår 2026"],
   ["6,5×55", "Norma", "Vulkan", 156, 760, 0.354, 610, "norma-ammunition.com", ""],
   ["6,5×55", "Norma", "Whitetail", 156, 770, 0.276, 610, "norma-ammunition.com", ""],
   ["6,5×55", "Sako", "Gamehead Pro", 130, 850, 0.498, null, "sako.global", ""],
@@ -1182,13 +1199,13 @@ const AMMO = [
   ["6,5×55", "Sako", "Super Hammerhead", 140, 815, 0.437, null, "sako.global", ""],
   ["6,5×55", "Sako", "TRG Precision (bana)", 136, 830, 0.526, null, "sako.global", ""],
   ["6,5×55", "Lapua", "Mega", 156, 780, 0.377, null, "lapua.com", ""],
-  ["6,5×55", "Lapua", "Naturalis (blyfri)", 140, 800, 0.201, null, "lapua.com", ""],
+  ["6,5×55", "Lapua", "Naturalis (blyfri)", 140, 800, 0.201, null, "lapua.com", "ovanligt lågt BC – kontrollskjut noga"],
   ["6,5×55", "Lapua", "TRX (blyfri)", 120, 835, 0.428, null, "lapua.com", ""],
   ["6,5 Creedmoor", "Norma", "Bondstrike", 143, 835, 0.629, 610, "norma-ammunition.com", ""],
   ["6,5 Creedmoor", "Norma", "Ecostrike (blyfri)", 120, 880, 0.39, 610, "norma-ammunition.com", ""],
   ["6,5 Creedmoor", "Norma", "Odin (blyfri)", 120, 880, 0.35, 610, "norma-ammunition.com", "ny 2026"],
   ["6,5 Creedmoor", "Norma", "Oryx", 156, 780, 0.348, 610, "norma-ammunition.com", ""],
-  ["6,5 Creedmoor", "Norma", "Tipstrike", 140, 800, 0.428, 610, "norma-ammunition.com", ""],
+  ["6,5 Creedmoor", "Norma", "Tipstrike", 140, 800, 0.428, 610, "norma-ammunition.com", "utgår 2026"],
   ["6,5 Creedmoor", "Norma", "Whitetail", 140, 810, 0.373, 610, "norma-ammunition.com", ""],
   ["6,5 Creedmoor", "Sako", "Gamehead", 140, 835, 0.471, null, "sako.global", ""],
   ["6,5 Creedmoor", "Sako", "Gamehead Pro", 130, 870, 0.498, null, "sako.global", ""],
@@ -1200,17 +1217,17 @@ const AMMO = [
   ["6,5 Creedmoor", "Sako", "TRG Precision (bana)", 136, 860, 0.526, null, "sako.global", ""],
   ["6,5 Creedmoor", "Sako", "TRG Precision (bana)", 140, 820, 0.535, null, "sako.global", ""],
   ["6,5 Creedmoor", "Lapua", "Mega", 156, 780, 0.377, null, "lapua.com", ""],
-  ["6,5 Creedmoor", "Lapua", "Naturalis (blyfri)", 140, 780, 0.201, null, "lapua.com", ""],
+  ["6,5 Creedmoor", "Lapua", "Naturalis (blyfri)", 140, 780, 0.201, null, "lapua.com", "ovanligt lågt BC – kontrollskjut noga"],
   [".308 Win", "Norma", "Bondstrike", 180, 800, 0.615, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Ecostrike (blyfri)", 150, 860, 0.376, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Ecostrike (blyfri)", 165, 820, 0.431, 610, "norma-ammunition.com", ""],
-  [".308 Win", "Norma", "Ecostrike Silencer (blyfri)", 150, 860, 0.376, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  [".308 Win", "Norma", "Ecostrike Silencer (blyfri)", 150, 860, 0.376, 500, "norma-ammunition.com", "för kort pipa/dämpare · utgår 2026"],
   [".308 Win", "Norma", "Jaktmatch (övning)", 150, 810, 0.423, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Odin (blyfri)", 150, 870, 0.419, null, "norma-ammunition.com", "ny 2026"],
   [".308 Win", "Norma", "Odin (blyfri)", 162, 825, 0.416, 610, "norma-ammunition.com", "ny 2026"],
   [".308 Win", "Norma", "Oryx", 165, 835, 0.333, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Oryx", 180, 796, 0.354, 610, "norma-ammunition.com", ""],
-  [".308 Win", "Norma", "Oryx Silencer", 165, 820, 0.333, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
+  [".308 Win", "Norma", "Oryx Silencer", 165, 820, 0.333, 500, "norma-ammunition.com", "för kort pipa/dämpare · utgår 2026"],
   [".308 Win", "Norma", "Plastic Point", 180, 796, 0.366, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Range & Training (övning)", 150, 800, 0.41, 610, "norma-ammunition.com", ""],
   [".308 Win", "Norma", "Tipstrike", 150, 860, 0.347, 610, "norma-ammunition.com", ""],
@@ -1271,8 +1288,8 @@ const AMMO = [
   ["9,3×62", "Lapua", "Naturalis (blyfri)", 250, 740, 0.419, null, "lapua.com", ""],
   ["9,3×62", "Lapua", "Open Tip (övning)", 185, 845, 0.283, null, "lapua.com", ""],
   ["8×57 IS", "Norma", "Ecostrike (blyfri)", 160, 850, 0.353, null, "norma-ammunition.com", ""],
-  ["8×57 IS", "Norma", "Ecostrike Silencer (blyfri)", 160, 825, 0.353, 500, "norma-ammunition.com", "för kort pipa/dämpare"],
-  ["8×57 IS", "Norma", "Evostrike (blyfri)", 139, 920, 0.327, 610, "norma-ammunition.com", ""],
+  ["8×57 IS", "Norma", "Ecostrike Silencer (blyfri)", 160, 825, 0.353, 500, "norma-ammunition.com", "för kort pipa/dämpare · utgår 2026"],
+  ["8×57 IS", "Norma", "Evostrike (blyfri)", 139, 920, 0.327, 610, "norma-ammunition.com", "utgår 2026"],
   ["8×57 IS", "Norma", "Jaktmatch (övning)", 123, 860, 0.191, 610, "norma-ammunition.com", ""],
   ["8×57 IS", "Norma", "Oryx", 196, 770, 0.331, 610, "norma-ammunition.com", ""],
   ["8×57 IS", "Norma", "Vulkan", 196, 770, 0.347, 610, "norma-ammunition.com", ""],
@@ -1501,6 +1518,10 @@ function render() {
         ? altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", pos || "god marginal")
         : altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "≈ Mitt i", "", (pos ? pos + " · " : "") + "liten marginal");
       $("eAlt").classList.add("inzone");
+    } else if (lvE === "far") {
+      // Din spridning är större än träffzonen här – klicken hjälper inte
+      $("eAlt").classList.remove("inzone");
+      $("eAlt").innerHTML = altHtml(esc(z.name), '<span class="far">För långt</span>', "", `grupp ${fmt(2 * spreadR(p, S.distance), 0)} cm`);
     } else {
       $("eAlt").classList.remove("inzone");
       $("eAlt").innerHTML = Math.abs(pathCm) < 0.5 ? "" : altHtml("eller håll", fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm",
@@ -1630,8 +1651,42 @@ function pickProfile() {
 
 /* ---------- kalibrering ---------- */
 $("calBtn").onclick = () => openCalibrate();
+// För kort håll för att räkna fram V0: hjälp med inskjutningen i stället
+function openZeroCheck(calMin) {
+  const p = prof(), Z = Math.round(p.zeroM), per = p.clickValue * (p.clickFactor || 1), goal = p.zeroOffsetCm || 0;
+  const cmPer = Math.tan(p.clickUnit === "MRAD" ? per / 1000 : per * Ballistics.MOA_RAD) * Z * 100;
+  const can = calMin <= S.maxDist;
+  openSheet(`
+    <h2>Kalibrera</h2>
+    <div class="small mut">${esc(p.name)} · ${esc(p.ammoName)}</div>
+    <div class="note"><b>Skjut på minst ${calMin} m för att kalibrera.</b> På ${S.distance} m syns V0 nästan inte i träffen, så ett litet mätfel skulle göra appen sämre.${can ? "" : ` Höj först max avstånd under Mer → Avancerat.`}</div>
+    ${can ? `<button class="btn pri wide" id="zcGo">Kalibrera på ${calMin} m</button>` : ""}
+    <fieldset style="margin-top:16px"><legend>Kontrollera inskjutningen på ${Z} m</legend>
+      <p class="small mut" style="margin:0 0 10px">Skjut minst 3 skott med tornen på noll. Var hamnade gruppens mitt?</p>
+      <div>
+        <div class="field"><label>Höjd (cm)</label><div class="row" style="gap:6px"><input id="zcH" inputmode="decimal" placeholder="0" style="flex:1;min-width:0"><select id="zcHd" style="width:120px;flex:none"><option value="1">högt</option><option value="-1">lågt</option></select></div></div>
+        <div class="field"><label>Sida (cm)</label><div class="row" style="gap:6px"><input id="zcS" inputmode="decimal" placeholder="0" style="flex:1;min-width:0"><select id="zcSd" style="width:120px;flex:none"><option value="1">höger</option><option value="-1">vänster</option></select></div></div>
+      </div>
+      <div class="note" id="zcOut"></div>
+    </fieldset>
+    <button class="btn wide" onclick="closeSheet()">Stäng</button>`, (sh) => {
+    const q = (x) => sh.querySelector(x);
+    const calc = () => {
+      if (!q("#zcH").value.trim() && !q("#zcS").value.trim()) { q("#zcOut").textContent = `Fyll i måtten, så ser du hur du justerar.${goal ? ` Målet är ${fmt(Math.abs(goal), 1)} cm ${goal > 0 ? "högt" : "lågt"} enligt profilen.` : ""}`; return; }
+      const h = Math.abs(num(q("#zcH").value, 0)) * +q("#zcHd").value, w = Math.abs(num(q("#zcS").value, 0)) * +q("#zcSd").value;
+      const kh = Math.round((goal - h) / cmPer), kw = Math.round(-w / cmPer);
+      const t = [kh ? `<b>${Math.abs(kh)} klick ${kh > 0 ? "upp" : "ner"}</b>` : "", kw ? `<b>${Math.abs(kw)} klick ${kw > 0 ? "höger" : "vänster"}</b>` : ""].filter(Boolean);
+      q("#zcOut").innerHTML = t.length ? `Vrid ${t.join(" och ")}. Kontrollskjut och ställ sedan tornen på noll.` : "<b>Inskjutningen stämmer</b> – mindre än ett halvt klick fel.";
+    };
+    ["#zcH", "#zcS", "#zcHd", "#zcSd"].forEach((x) => { q(x).oninput = calc; q(x).onchange = calc; });
+    if (can) q("#zcGo").onclick = () => { S.distance = calMin; save(); render(); openCalibrate(); };
+    calc();
+  });
+}
 function openCalibrate() {
   const p = prof(), D = S.distance, c = cond();
+  const calMin = Math.max(200, Math.ceil((p.zeroM + 80) / 10) * 10);
+  if (D < calMin) return openZeroCheck(calMin);
   const res = solveAt(p, [D])[D];
   const appClicks = Math.round(Ballistics.toClicks(res, p).elev);
   const uncalRes = solveAt({ ...p, v0Cal: null }, [D])[D];
@@ -1639,13 +1694,13 @@ function openCalibrate() {
   const per = p.clickValue * (p.clickFactor || 1);
   const toRad = (units) => p.clickUnit === "MRAD" ? units / 1000 : units * Ballistics.MOA_RAD;
   const clickCm = Math.tan(toRad(per)) * D * 100;
-  const shortWarn = D < 150
-    ? `<div class="note warn">Du står på ${D} m. På kort håll påverkar V0 nästan inte träffläget – ett fel här beror oftast på inskjutningen eller siktehöjden. Kalibrera helst på 200–300 m.</div>` : "";
+  // Hur mycket V0 ändras av 1 cm fel i mätningen (visas som osäkerhet)
+  const dV = Math.abs((solveAt({ ...p, v0Cal: Ballistics.baseV0(p) + 10 }, [D])[D].path - res.path) * 100) / 10; // cm per m/s
+  const perCm = dV > 0 ? Math.round(1 / dV) : 0;
   openSheet(`
     <h2>Kalibrera på ${D} m</h2>
     <div class="small mut">${esc(p.name)} · ${esc(p.ammoName)} · ${c.tempC} °C</div>
     <div class="note">Fyll i hur många klick du hade och var gruppens mitt hamnade. Appen räknar då fram vilken utgångshastighet (V0) ditt vapen egentligen har och rättar alla avstånd.</div>
-    ${shortWarn}
     <div class="field"><label>Klick jag hade inställt (upp, ner = minus)</label>
       <div class="step"><button id="kdMinus" aria-label="Färre klick">−</button><div class="mid"><input id="dialIn" inputmode="numeric" value="${appClicks}"><span>klick</span></div><button id="kdPlus" aria-label="Fler klick">+</button></div>
       <span class="hint">Förifyllt med appens värde nu (${appClicks}).${uncalClicks !== appClicks ? ` Okalibrerat var <b>${uncalClicks}</b> – <button class="linkbtn" id="useUncal">använd det</button>` : ""}</span></div>
@@ -1682,7 +1737,7 @@ function openCalibrate() {
       }
       let warn = "";
       if (Math.abs(pct) > 8) warn = `<br><span style="color:var(--warn)">Stor ändring (${fmt(pct, 1)} %). Rimligt är oftast inom ±5 %. Dubbelkolla inskjutning, siktehöjd och att tornet följer klicken.</span>`;
-      q("#calOut").innerHTML = `Ny V0: <b class="acc">${fmt(v)} m/s</b> (vid ${p.refTemp ?? 15} °C) · tidigare ${fmt(before)} m/s · ändring ${diff >= 0 ? "+" : ""}${fmt(diff)} m/s${warn}`;
+      q("#calOut").innerHTML = `Ny V0: <b class="acc">${fmt(v)} m/s</b> (vid ${p.refTemp ?? 15} °C) · tidigare ${fmt(before)} m/s · ändring ${diff >= 0 ? "+" : ""}${fmt(diff)} m/s<br><span class="mut">Osäkerhet: 1 cm mätfel ≈ ±${perCm} m/s. Skjut minst 3 skott och mät från gruppens mitt.</span>${warn}`;
       setSave(true);
     };
     sh.querySelectorAll("#hlSeg button").forEach((b) => b.onclick = () => {
@@ -2078,6 +2133,7 @@ function applyTheme() {
   if (t === "standard") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const th = THEMES.find((x) => x.id === t) || THEMES[0];
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = th.bg;
+  document.cookie = `skTema=${t}; max-age=31536000; path=${location.pathname.replace(/[^/]*$/, "")}; SameSite=Lax`; // för snabb start i rätt färg
 }
 function renderThemes() {
   $("themeList").innerHTML = THEMES.map((t) => `<button class="themebtn ${(S.theme || "standard") === t.id ? "on" : ""}" data-t="${t.id}" style="background:${t.bg};color:${t.fg}">
@@ -2132,6 +2188,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.2": ["Startar direkt även med svag täckning, och lugnare start utan hack", "Appen laddas inte längre om mitt i jakten – vinden ligger kvar", "Skjut varnar \"För långt\" när din spridning är större än träffzonen", "Kalibrering kräver minst 200 m – på kortare håll får du hjälp med inskjutningen", "Temperaturen ligger kvar mellan passen – kontrollera den när du startar", "Guiden går alltid att stänga", "Ammolistan: utgående laddningar är märkta"],
   "7.1": ["\"Mitt i\" räknar nu med din egen spridning – ange den under Profiler → Ändra → Jakt (standard 6 cm på 100 m ≈ 2 MOA)", "✓ Mitt i = god marginal, ≈ Mitt i = liten marginal – vrid hellre", "Tabellen visar hur långt din spridning räcker för valt vilt"],
   "7.0": ["Bakåt-gesten på Android stänger inte längre appen – den stänger rutan som är öppen eller går tillbaka till Skjut"],
   "6.9": ["Avståndsskalan är nu orange, som höjdklicken"],
@@ -2221,10 +2278,13 @@ function introGo(i) {
   $("introTrack").style.transform = `translateX(${-introPage * 100}%)`;
   $("introDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === introPage));
   $("introNext").classList.toggle("hidden", introPage === last);
-  $("introSkip").classList.toggle("hidden", introPage === last);
   syncBack();
 }
-function showIntro() { $("intro").classList.remove("hidden"); introGo(0); }
+function showIntro() {
+  // Öppnad igen (från Mer): sista sidan får en vanlig Stäng-knapp i stället för "exemplet"
+  $("introDone").textContent = S.firstRun ? "Titta runt med exemplet" : "Stäng guiden";
+  $("introProfile").textContent = S.firstRun ? "Lägg in mitt vapen" : "Lägg in ett vapen";
+  $("intro").classList.remove("hidden"); introGo(0); }
 function closeIntro() { $("intro").classList.add("hidden"); syncBack(); S.introSeen = true; delete S.firstRun; save(); updateInstallBar(); }
 $("introNext").onclick = () => introGo(introPage + 1);
 $("introSkip").onclick = closeIntro;
@@ -2249,16 +2309,30 @@ if (S.firstRun) S.lastVersion = APP_VERSION;
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (!S.firstRun && S.introSeen === undefined) S.introSeen = true; // befintliga användare har redan sett appen
 updateInstallBar();
-// Appen kan ligga öppen i bakgrunden i dagar (särskilt iPhone). Varit borta > 30 min → ladda om så nya versioner kommer fram.
-let hiddenAt = 0;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000 && navigator.onLine && !document.querySelector(".sheet,.ammopick")) location.reload();
-});
+// Uppdateringar hämtas i bakgrunden. Appen laddas aldrig om av sig själv – ny version tas vid nästa start eller via knappen.
+if ("serviceWorker" in navigator) {
+  const checkNew = async () => {
+    try {
+      const r = await caches.match("./index.html"), m = r && /const APP_VERSION = "([\d.]+)"/.exec(await r.text());
+      if (m && verNum(m[1]) > verNum(APP_VERSION)) { $("updBar").style.bottom = document.querySelector("nav").offsetHeight + 10 + "px"; $("updBar").classList.remove("hidden"); }
+    } catch (e) { console.warn("uppdatering", e); }
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", checkNew);
+  setTimeout(checkNew, 4000); // om bytet hann ske medan sidan laddades
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    checkNew();
+    if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000 && navigator.onLine) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+  });
+}
+$("updGo").onclick = () => { save(); location.reload(); };
+$("updClose").onclick = () => $("updBar").classList.add("hidden");
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // börja alltid högst upp
 window.scrollTo(0, 0);
-if (newSession) toast(`Nytt pass: vind 0 m/s · ${RESET_TEMP} °C · ${S.distance} m`);
+if (newSession) toast(`Nytt pass: vind 0 · stämmer ${S.cond.tempC} °C?`, null, 5000);
 save();
+document.documentElement.classList.remove("boot"); // allt är ifyllt – visa
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 }
