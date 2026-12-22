@@ -669,6 +669,11 @@ h1.page{font-size:22px;margin:4px 0 10px}
     <label class="chk"><input type="checkbox" id="sCardAng"> Visa vinkel (MOA/mrad) i klickrutorna</label>
     <label class="chk"><input type="checkbox" id="sAng"> Visa vinkel (MOA/mrad) i tabellen</label>
   </details></fieldset>
+  <fieldset><legend>Feedback</legend>
+    <p class="small mut" style="margin:0 0 10px">Hittat ett fel eller saknar något? Skriv gärna. Din mejlapp öppnas, och inget skickas förrän du trycker på skicka.</p>
+    <button class="btn wide" id="fbMail">✉ Skicka feedback</button>
+    <button class="linkbtn" id="fbCopy" style="margin-top:10px">Kopiera mejladressen i stället</button>
+  </fieldset>
   <fieldset><legend>Om</legend>
     <p class="small mut">Beräkningar med punktmassmodell (G1/G7) och standardtabeller. Resultatet är en uppskattning – kontrollskjut alltid på bana innan jakt. Spinndrift och lutning räknas inte (försumbart inom 300 m på plan mark).</p>
     <p class="small mut" id="verInfo"></p>
@@ -931,7 +936,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.2";
+const APP_VERSION = "7.3";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2188,6 +2193,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.3": ["Skicka feedback direkt från appen – under Mer", "Loggan vid start ska vara lika stor hela vägen (Android)"],
   "7.2": ["Startar direkt även med svag täckning, och lugnare start utan hack", "Appen laddas inte längre om mitt i jakten – vinden ligger kvar", "Skjut varnar \"För långt\" när din spridning är större än träffzonen", "Kalibrering kräver minst 200 m – på kortare håll får du hjälp med inskjutningen", "Temperaturen ligger kvar mellan passen – kontrollera den när du startar", "Guiden går alltid att stänga", "Ammolistan: utgående laddningar är märkta"],
   "7.1": ["\"Mitt i\" räknar nu med din egen spridning – ange den under Profiler → Ändra → Jakt (standard 6 cm på 100 m ≈ 2 MOA)", "✓ Mitt i = god marginal, ≈ Mitt i = liten marginal – vrid hellre", "Tabellen visar hur långt din spridning räcker för valt vilt"],
   "7.0": ["Bakåt-gesten på Android stänger inte längre appen – den stänger rutan som är öppen eller går tillbaka till Skjut"],
@@ -2291,6 +2297,15 @@ $("introSkip").onclick = closeIntro;
 $("introDone").onclick = closeIntro;
 $("introProfile").onclick = () => { closeIntro(); show("prof"); startNewProfile(); };
 $("introAgain").onclick = showIntro;
+// Feedback via telefonens mejlapp. Bara version och telefontyp följer med, aldrig profiler eller vapen.
+const FB_MAIL = "tobiasn87@gmail.com";
+function feedbackUrl() {
+  const pf = platform(), tel = pf.ios ? "iPhone" : pf.android ? "Android" : "Dator";
+  const body = `Skriv din feedback här:\n\n\n\n---\nSkottklar ${APP_VERSION} · ${tel} · ${isStandalone() ? "installerad" : "i webbläsaren"}`;
+  return `mailto:${FB_MAIL}?subject=${encodeURIComponent("Feedback Skottklar " + APP_VERSION)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
+}
+$("fbMail").onclick = () => { location.href = feedbackUrl(); };
+$("fbCopy").onclick = async () => { try { await navigator.clipboard.writeText(FB_MAIL); toast("Adressen kopierad"); } catch (e) { toast(FB_MAIL, null, 6000); } };
 (function () { // svep mellan sidorna
   let x0 = null; const el = $("intro").querySelector(".intro-view");
   el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
