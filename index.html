@@ -291,6 +291,7 @@ legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 /* Orange varningsetikett: "Vrid hellre" och "För långt" */
 #v-shot .alt .warnb{display:inline-block;background:#d9580a;color:#fff!important;border-radius:6px;padding:2px 6px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;line-height:1.35}
 #v-shot .alt .farlbl{cursor:pointer;padding-right:4px}
+#v-shot #elevCard .alt .adtop,#v-shot #windCard .alt .adtop{color:var(--txt);font-weight:700;font-size:13px;line-height:1.25;margin-top:2px;white-space:nowrap}
 #v-shot .alt .warnb *{color:#fff!important}
 #v-shot .alt .ad:has(+ *),#v-shot .alt .ad{overflow-wrap:normal}
 @container (max-width: 352px) {
@@ -955,7 +956,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.7";
+const APP_VERSION = "7.8";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -1153,6 +1154,10 @@ function calBadge(p, short) {
   return `<span class="calib">${short ? "KAL" : "KALIBRERAD"}${d ? " " + esc(d) : ""}</span>`;
 }
 $("tbProfBtn").onclick = () => pickProfile();
+// Hållpunkt: riktningen ("håll över") står ovanför siffran så att den läses i rätt ordning
+function holdHtml(label, dir, val, unit) {
+  return `<div class="al">${label}</div><div class="ad adtop">${dir}</div><div class="av">${val}${unit ? `<small>${unit}</small>` : ""}</div>`;
+}
 function altHtml(label, val, unit, desc) {
   return `<div class="al">${label}</div><div class="av">${val}${unit ? `<small>${unit}</small>` : ""}</div><div class="ad">${desc}</div>`;
 }
@@ -1544,7 +1549,7 @@ function render() {
       } else if (eClicks !== 0 && Math.abs(pathCm) >= 0.5) {
         // Liten marginal: bäst att vrida, hållpunkten som reserv (samma form som "eller håll")
         $("eAlt").classList.remove("inzone");
-        $("eAlt").innerHTML = altHtml('<span class="warnb">Vrid hellre</span>', fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm", `håll ${pathCm < 0 ? "över" : "under"}`);
+        $("eAlt").innerHTML = holdHtml('<span class="warnb">Vrid hellre</span>', `håll ${pathCm < 0 ? "över" : "under"}`, fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm");
       } else {
         // Höjden stämmer, men marginalen är liten (t.ex. av vinden)
         $("eAlt").classList.remove("inzone");
@@ -1558,11 +1563,11 @@ function render() {
       const lbl = '<span class="warnb farlbl" id="farWhy" role="button" aria-label="För långt – varför?">För långt <i class="farq">?</i></span>';
       $("eAlt").innerHTML = Math.abs(pathCm) < 0.5
         ? altHtml(lbl, "Mitt i", "", "sikta")
-        : altHtml(lbl, fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm", `håll ${pathCm < 0 ? "över" : "under"}`);
+        : holdHtml(lbl, `håll ${pathCm < 0 ? "över" : "under"}`, fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm");
     } else {
       $("eAlt").classList.remove("inzone");
-      $("eAlt").innerHTML = Math.abs(pathCm) < 0.5 ? "" : altHtml("eller håll", fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm",
-        (pathCm < 0 ? "över" : "under") + (S.cardAng ? ` · ${fmt(Math.abs(elevAng), 1)} ${angU}` : ""));
+      $("eAlt").innerHTML = Math.abs(pathCm) < 0.5 ? "" : holdHtml("eller håll", (pathCm < 0 ? "över" : "under") + (S.cardAng ? ` · ${fmt(Math.abs(elevAng), 1)} ${angU}` : ""),
+        fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm");
     }
   } else {
     const over = pathCm < 0;
@@ -1603,14 +1608,14 @@ function render() {
       if (lvW === "tight" && wClicks !== 0 && Math.abs(driftCm) >= 0.5) {
         // Liten marginal: bäst att vrida, hållpunkten som reserv
         $("wAlt").classList.remove("inzone");
-        $("wAlt").innerHTML = altHtml('<span class="warnb">Vrid hellre</span>', fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm", `håll ${goRight ? "höger" : "vänster"}`);
+        $("wAlt").innerHTML = holdHtml('<span class="warnb">Vrid hellre</span>', `håll ${goRight ? "höger" : "vänster"}`, fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm");
       } else if (lvW === "ok" || lvW === "tight") {
         // Inom träffzonen i sidled även med din spridning: man kan sikta mitt i utan att hålla för vinden
         $("wAlt").innerHTML = altHtml(`${esc(zw.name)} <span class="alh">håll</span>`, lvW === "ok" ? "✓ Mitt i" : "≈ Mitt i", "", `${fmt(Math.abs(driftCm), 1)} cm ${goRight ? "vänster" : "höger"}${lvW === "ok" ? "" : " · liten marginal"}`);
         $("wAlt").classList.add("inzone");
       } else {
         $("wAlt").classList.remove("inzone");
-        $("wAlt").innerHTML = altHtml("eller håll", fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm", (goRight ? "höger" : "vänster") + (S.cardAng ? ` · ${fmt(Math.abs(windAng), 1)} ${angU}` : ""));
+        $("wAlt").innerHTML = holdHtml("eller håll", (goRight ? "höger" : "vänster") + (S.cardAng ? ` · ${fmt(Math.abs(windAng), 1)} ${angU}` : ""), fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm");
       }
     } else {
       $("wArrow").textContent = goRight ? "▶" : "◀";
@@ -2236,6 +2241,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.8": ["\"Håll över\" står nu ovanför antal cm, så det läses i rätt ordning"],
   "7.7": ["Liten marginal visas nu som orange \"Vrid hellre\" med hur mycket du ska hålla om du inte hinner vrida", "\"För långt\" har samma orange varningsetikett"],
   "7.6": ["Ny färg: höjdklick och markeringar är nu solgula i stället för orange"],
   "7.5": ["\"För långt\" visar nu också hur mycket du ska hålla över eller under – tryck på rutan för förklaring"],
