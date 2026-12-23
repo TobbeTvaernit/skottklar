@@ -1,4 +1,4 @@
-const CACHE = "skottklar-v8.0-430878b4";
+const CACHE = "skottklar-v8.1-4394b247";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // Ny version = ny sw.js. Alla filer hämtas i bakgrunden; misslyckas någon behålls den gamla versionen hel.
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))); self.skipWaiting(); });

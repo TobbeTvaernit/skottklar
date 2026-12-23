@@ -964,7 +964,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "8.0";
+const APP_VERSION = "8.1";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2249,6 +2249,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "8.1": ["Loggan vid start ska inte hoppa längre (Android) – kan ta en dag eller två innan telefonen hämtar nya ikonen"],
   "8.0": ["Mer luft mellan grafiken och \"eller\"-strecket"],
   "7.9": ["\"eller\" står nu i strecket mellan klicken och hållpunkten", "\"Vrid hellre\" är borttaget – vid liten marginal visas hållpunkten"],
   "7.8": ["\"Håll över\" står nu ovanför antal cm, så det läses i rätt ordning"],
