@@ -288,8 +288,17 @@ nav button svg{width:22px;height:22px}
 legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 #eAlt.inzone .av,#wAlt.inzone .av{color:var(--blue);font-size:clamp(20px,7cqw,26px)}
 #eAlt.inzone .al,#wAlt.inzone .al{color:var(--blue)}
-#v-shot .alt .farlbl{color:var(--txt);font-weight:800;cursor:pointer;white-space:nowrap;letter-spacing:0}
-#v-shot .alt .farq{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;font-size:9px;font-style:normal;line-height:1;vertical-align:1px;margin-left:1px;letter-spacing:0}
+/* Orange varningsetikett: "Vrid hellre" och "För långt" */
+#v-shot .alt .warnb{display:inline-block;background:#d9580a;color:#fff!important;border-radius:6px;padding:2px 6px;font-size:10.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;line-height:1.35}
+#v-shot .alt .farlbl{cursor:pointer;padding-right:4px}
+#v-shot .alt .warnb *{color:#fff!important}
+#v-shot .alt .ad:has(+ *),#v-shot .alt .ad{overflow-wrap:normal}
+@container (max-width: 352px) {
+  #v-shot .alt .warnb{font-size:9.5px;padding:2px 4px;letter-spacing:0}
+  #v-shot .alt .farq{width:11px;height:11px;font-size:8px;margin-left:0}
+  #v-shot #elevCard .alt .ad,#v-shot #windCard .alt .ad{font-size:11px!important;letter-spacing:-.01em}
+}
+#v-shot .alt .farq{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:50%;border:1.5px solid currentColor;font-size:9px;font-style:normal;line-height:1;vertical-align:1px;margin-left:1px;letter-spacing:0}
 #v-shot .alt .farwhy{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px}
 #v-shot .alt .far{display:inline-block;font-size:17px;line-height:1.3;white-space:nowrap;letter-spacing:0}
 .zonebar .zt{font-weight:600;opacity:.8}
@@ -946,7 +955,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.6";
+const APP_VERSION = "7.7";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -991,7 +1000,7 @@ const spreadR = (p, d) => groupOf(p) / 2 * d / 100; // spridningens radie i cm p
 const reachOf = (p, z) => Math.floor(z.cm / 2 / (groupOf(p) / 2) * 100);
 /* Gemensam kontroll: kulans avvikelse (höjd + sida) PLUS din spridning ska rymmas i zonen.
    "ok"    = ryms med 20 % marginal kvar (felbedömt avstånd m.m.)  → ✓ Mitt i
-   "tight" = ryms precis, utan marginal                             → ≈ Mitt i, liten marginal
+   "tight" = ryms precis, utan marginal                             → Vrid hellre (eller håll X cm)
    "far"   = din spridning är redan större än zonen på detta avstånd
    "out"   = ryms inte → vrid/håll                                                              */
 function zoneLevel(pathCm, driftCm, z, p, d) {
@@ -1052,7 +1061,7 @@ const TIPS = {
   refTemp: "Temperaturen som kartongens V0 gäller vid. Branschstandard är oftast 21 °C.",
   badge: "Kort text i rutan bredvid namnet, t.ex. 6.5 eller .308.",
   groupCm: "Hur stor grupp du skjuter i jaktställning – inte på banan från bänk. Ange gruppens diameter i cm på 100 m (1 MOA ≈ 3 cm). Spridningen växer med avståndet och räknas in när appen säger \"mitt i\". Lämnar du tomt används 4 cm (≈ 1,4 MOA).",
-  game: "Appen visar då hur långt du kan sikta mitt i utan att klicka. Kulans avvikelse plus din egen spridning ska rymmas i zonen. <b>✓ Mitt i</b> = ryms med 20 % marginal kvar. <b>≈ Mitt i</b> = ryms precis, liten marginal – vrid hellre om du hinner. Förvalen är försiktiga uppskattningar av vitala zonen i rent sidoskott: <b>älg/kronvilt 23 cm</b> (samma som finska skjutprovet), <b>rådjur 15 cm</b>, <b>tjäder 10 cm</b>, <b>orre 7 cm</b>. Snett skott eller djur i rörelse = mindre zon. Välj \"Egen storlek\" för annat.",
+  game: "Appen visar då hur långt du kan sikta mitt i utan att klicka. Kulans avvikelse plus din egen spridning ska rymmas i zonen. <b>✓ Mitt i</b> = ryms med 20 % marginal kvar. <b>Vrid hellre</b> = ryms bara precis – vrid om du hinner, annars håll som det står. Förvalen är försiktiga uppskattningar av vitala zonen i rent sidoskott: <b>älg/kronvilt 23 cm</b> (samma som finska skjutprovet), <b>rådjur 15 cm</b>, <b>tjäder 10 cm</b>, <b>orre 7 cm</b>. Snett skott eller djur i rörelse = mindre zon. Välj \"Egen storlek\" för annat.",
 };
 
 /* ---------- standarddata ---------- */
@@ -1529,16 +1538,24 @@ function render() {
     if (lvE === "ok" || lvE === "tight") {
       // Inom träffzonen även med din spridning: man kan sikta mitt i utan att klicka
       const pos = Math.abs(pathCm) < 0.5 ? "" : `${fmt(Math.abs(pathCm), 1)} cm ${pathCm < 0 ? "lågt" : "högt"}`;
-      $("eAlt").innerHTML = lvE === "ok"
-        ? altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", pos || "god marginal")
-        : altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "≈ Mitt i", "", (pos ? pos + " · " : "") + "liten marginal");
-      $("eAlt").classList.add("inzone");
+      if (lvE === "ok") {
+        $("eAlt").innerHTML = altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "✓ Mitt i", "", pos || "god marginal");
+        $("eAlt").classList.add("inzone");
+      } else if (eClicks !== 0 && Math.abs(pathCm) >= 0.5) {
+        // Liten marginal: bäst att vrida, hållpunkten som reserv (samma form som "eller håll")
+        $("eAlt").classList.remove("inzone");
+        $("eAlt").innerHTML = altHtml('<span class="warnb">Vrid hellre</span>', fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm", `håll ${pathCm < 0 ? "över" : "under"}`);
+      } else {
+        // Höjden stämmer, men marginalen är liten (t.ex. av vinden)
+        $("eAlt").classList.remove("inzone");
+        $("eAlt").innerHTML = altHtml(`${esc(z.name)} <span class="alh">håll</span>`, "≈ Mitt i", "", "liten marginal");
+      }
     } else if (lvE === "far") {
       // Din spridning är större än träffzonen här – klicken hjälper inte
       $("eAlt").classList.remove("inzone");
       // Hållpunkten visas ändå, under "För långt", så man vet var man ska sikta om man ändå skjuter
       // Samma form som "eller håll": För långt överst, hållpunkten under. Tryck på rutan för förklaring.
-      const lbl = '<span class="farlbl" id="farWhy" role="button" aria-label="För långt – varför?">För långt <i class="farq">?</i></span>';
+      const lbl = '<span class="warnb farlbl" id="farWhy" role="button" aria-label="För långt – varför?">För långt <i class="farq">?</i></span>';
       $("eAlt").innerHTML = Math.abs(pathCm) < 0.5
         ? altHtml(lbl, "Mitt i", "", "sikta")
         : altHtml(lbl, fmt(Math.abs(pathCm), Math.abs(pathCm) < 10 ? 1 : 0), "cm", `håll ${pathCm < 0 ? "över" : "under"}`);
@@ -1583,7 +1600,11 @@ function render() {
       $("wSub").innerHTML = "";
       const zw = zoneOf(p);
       const lvW = zw ? zoneLevel(pathCm, driftCm, zw, p, S.distance) : "out";
-      if (lvW === "ok" || lvW === "tight") {
+      if (lvW === "tight" && wClicks !== 0 && Math.abs(driftCm) >= 0.5) {
+        // Liten marginal: bäst att vrida, hållpunkten som reserv
+        $("wAlt").classList.remove("inzone");
+        $("wAlt").innerHTML = altHtml('<span class="warnb">Vrid hellre</span>', fmt(Math.abs(driftCm), Math.abs(driftCm) < 10 ? 1 : 0), "cm", `håll ${goRight ? "höger" : "vänster"}`);
+      } else if (lvW === "ok" || lvW === "tight") {
         // Inom träffzonen i sidled även med din spridning: man kan sikta mitt i utan att hålla för vinden
         $("wAlt").innerHTML = altHtml(`${esc(zw.name)} <span class="alh">håll</span>`, lvW === "ok" ? "✓ Mitt i" : "≈ Mitt i", "", `${fmt(Math.abs(driftCm), 1)} cm ${goRight ? "vänster" : "höger"}${lvW === "ok" ? "" : " · liten marginal"}`);
         $("wAlt").classList.add("inzone");
@@ -2215,6 +2236,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.7": ["Liten marginal visas nu som orange \"Vrid hellre\" med hur mycket du ska hålla om du inte hinner vrida", "\"För långt\" har samma orange varningsetikett"],
   "7.6": ["Ny färg: höjdklick och markeringar är nu solgula i stället för orange"],
   "7.5": ["\"För långt\" visar nu också hur mycket du ska hålla över eller under – tryck på rutan för förklaring"],
   "7.4": ["Tryck på \"För långt\" så förklarar appen varför", "Har du inte fyllt i din spridning räknar appen nu med 4 cm på 100 m (förut 6 cm)"],
