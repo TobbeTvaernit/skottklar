@@ -388,8 +388,8 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 .clock .selt{fill:var(--onsel)!important}
 .dscale .mk{border-color:var(--sel)!important;background:var(--bg)}
 .dscale .fill{background:var(--sel);opacity:.22}
-.dscale .zone{background:#f5a66a;opacity:1}
-[data-theme=mork] .dscale .zone{background:#b96f35}
+.dscale .zone{background:#f3d474;opacity:1}
+[data-theme=mork] .dscale .zone{background:#8d7629}
 .dist .dval input{border-bottom-color:var(--line)}
 .dscale{height:36px;touch-action:none;cursor:pointer;margin:0 6px 4px}
 .dscale .trk{height:7px;top:7px}
@@ -412,7 +412,7 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 :root:not([data-theme]) nav{box-shadow:0 -1px 0 #e5e3de}
 :root:not([data-theme]) .sheet{background:rgba(30,30,28,.35)}
 [data-theme=mork]{--bg:#1b1e23;--deep:#15181c;--card:#24282e;--card2:#2a2f36;--line:#363c44;--line2:#2c3138;--txt:#eef0f2;--mut:#9aa3ad;
-  --acc:#f59a4a;--accd:#3b2a1c;--blue:#8fc3e6;--blued:#1f3140;--ok:#8fc3e6;--warn:#d98a70;--nav:#23272d;--sheet:#22262b;--onacc:#1b1208;--dangerb:#55382f;
+  --acc:#efbd2e;--accd:#3a3218;--blue:#8fc3e6;--blued:#1f3140;--ok:#8fc3e6;--warn:#d98a70;--nav:#23272d;--sheet:#22262b;--onacc:#1b1e23;--dangerb:#55382f;
   --ctl:#2d3238;--sel:#eef0f2;--onsel:#1b1e23;--face:#20242a;--t-elev:#252a30;--t-elev-b:#252a30;--t-wind:#252a30;--t-wind-b:#252a30;
   --num:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [data-theme=mork] #elevCard,[data-theme=mork] #windCard{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 16px rgba(0,0,0,.25)}
@@ -429,8 +429,8 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 :root:not([data-theme]){--ctl:#f1efea}
 /* ===== v6.5: Ljus "Färgstark" – ljusgrå grund, mörk meny, helfärgade klickrutor ===== */
 :root:not([data-theme]){--bg:#e4e7eb;--deep:#f3f5f7;--card:#f3f5f7;--card2:#e9ecf0;--line:#cbd1d8;--line2:#d6dbe1;--txt:#1a1f24;--mut:#5f6a75;
-  --acc:#d9580a;--accd:#fbe0c8;--blue:#1f6aa5;--blued:#dbe8f3;--ok:#1f6aa5;--nav:#252b33;--sheet:#f3f5f7;--onacc:#ffffff;
-  --ctl:#dde2e8;--sel:#252b33;--onsel:#ffffff;--face:#f8f9fb;--t-elev:#d9580a;--t-elev-b:#d9580a;--t-wind:#1f6aa5;--t-wind-b:#1f6aa5}
+  --acc:#946c00;--accd:#fbefc4;--blue:#1f6aa5;--blued:#dbe8f3;--ok:#1f6aa5;--nav:#252b33;--sheet:#f3f5f7;--onacc:#1a1f24;
+  --ctl:#dde2e8;--sel:#252b33;--onsel:#ffffff;--face:#f8f9fb;--t-elev:#ebb70a;--t-elev-b:#ebb70a;--t-wind:#1f6aa5;--t-wind-b:#1f6aa5}
 :root:not([data-theme]) nav{box-shadow:none}
 :root:not([data-theme]) nav button{color:#a9b3be}
 :root:not([data-theme]) #v-shot #distCard,:root:not([data-theme]) #v-shot #wxCard{background:var(--card)}
@@ -438,6 +438,13 @@ nav button.on .ic{background:var(--acc);color:var(--onacc)}
 :root:not([data-theme]) #elevCard,:root:not([data-theme]) #windCard{--txt:#fff;--mut:rgba(255,255,255,.8);--line:rgba(255,255,255,.3);--line2:rgba(255,255,255,.3);--acc:#fff;--blue:#fff;color:#fff}
 :root:not([data-theme]) #elevCard *,:root:not([data-theme]) #windCard *{color:inherit}
 :root:not([data-theme]) #elevCard .val,:root:not([data-theme]) #windCard .val,:root:not([data-theme]) #elevCard .arrow,:root:not([data-theme]) #windCard .arrow{color:#fff!important}
+:root:not([data-theme]) #elevCard{--txt:#1a1f24;--mut:rgba(26,31,36,.72);--line:rgba(26,31,36,.3);--line2:rgba(26,31,36,.3);--acc:#1a1f24;color:#1a1f24}
+:root:not([data-theme]) #elevCard .val,:root:not([data-theme]) #elevCard .arrow{color:#1a1f24!important}
+/* v7.6 solgul: fyllda ytor i ljust tema */
+:root:not([data-theme]) nav button.on{color:#ebb70a}
+:root:not([data-theme]) nav button.on .ic{background:#ebb70a;color:#1a1f24}
+:root:not([data-theme]) .btn.pri{background:#ebb70a;border-color:#ebb70a;color:#1a1f24}
+:root:not([data-theme]) .i-card.e{color:#1a1f24}
 :root:not([data-theme]) .i-card,:root:not([data-theme]) .i-card .u{color:#fff}
 
 /* Ingen textmarkering när man trycker – annars vill Android/Google söka på siffran */
@@ -499,15 +506,15 @@ body:has(#intro:not(.hidden)) .toast{z-index:80}
 .ip-top{display:flex;align-items:center;justify-content:space-between;height:22px}
 .ip-top i{width:52px;height:7px;border-radius:4px;background:currentColor;opacity:.25}
 .light .ip-top{color:#1a1c1e}.dark .ip-top{color:#eef0f2}
-.ip-btn{display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1;font-weight:700;padding:3px 4px;border-radius:8px;outline:2px solid #d9580a;outline-offset:1px}
+.ip-btn{display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1;font-weight:700;padding:3px 4px;border-radius:8px;outline:2px solid #ebb70a;outline-offset:1px}
 .ip-btn small{font-size:6.5px;letter-spacing:.04em;margin-top:1px}
 .ip-c{border-radius:9px;padding:6px 8px;font-weight:800;font-size:17px;font-family:var(--num)}
-.light .ip-c.e{background:#fdeee0;color:#d9580a}.light .ip-c.w{background:#e6f0f8;color:#22699f}
-.dark .ip-c.e{background:#252a30;color:#f59a4a}.dark .ip-c.w{background:#252a30;color:#8fc3e6}
+.light .ip-c.e{background:#fbefc4;color:#946c00}.light .ip-c.w{background:#e6f0f8;color:#22699f}
+.dark .ip-c.e{background:#252a30;color:#efbd2e}.dark .ip-c.w{background:#252a30;color:#8fc3e6}
 .ip-p{height:20px;border-radius:8px}
 .light .ip-p{background:#fff}.dark .ip-p{background:#24282e}
 .i-phone.light{background:#e4e7eb;border-color:#cbd1d8}
-.i-phone.light .ip-c.e{background:#d9580a;color:#fff}.i-phone.light .ip-c.w{background:#1f6aa5;color:#fff}
+.i-phone.light .ip-c.e{background:#ebb70a;color:#1a1f24}.i-phone.light .ip-c.w{background:#1f6aa5;color:#fff}
 .i-phone.light .ip-p{background:#f3f5f7}
 .i-swap{font-size:24px;color:var(--mut)}
 /* ammolista */
@@ -712,7 +719,7 @@ h1.page{font-size:22px;margin:4px 0 10px}
       <ol class="i-steps">
         <li><span>1</span><div><b>Välj avstånd</b><br>Snabbval, dra på skalan eller −/+.</div></li>
         <li><span>2</span><div><b>Ställ in vinden</b><br>Tryck på klockan där vinden kommer ifrån, välj styrka och temperatur.</div></li>
-        <li><span>3</span><div><b>Vrid klicken</b><br>Orange = höjd, blå = sida. Står det <b class="ok">✓ Mitt i</b> kan du sikta mitt i utan att vrida.</div></li>
+        <li><span>3</span><div><b>Vrid klicken</b><br>Gul = höjd, blå = sida. Står det <b class="ok">✓ Mitt i</b> kan du sikta mitt i utan att vrida.</div></li>
       </ol>
     </section>
     <section class="islide">
@@ -939,7 +946,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.5";
+const APP_VERSION = "7.6";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2136,8 +2143,8 @@ function offlineStatus() {
   return 'Förbereder offline… Ladda om sidan en gång med nät, så sparas appen i telefonen.';
 }
 const THEMES = [
-  { id: "standard", name: "Ljus", desc: "Ljusgrå med färgade klickrutor – standard", bg: "#e4e7eb", c: ["#d9580a", "#1f6aa5", "#f3f5f7", "#252b33"], fg: "#1a1f24" },
-  { id: "mork", name: "Mörk", desc: "Grafit – för skymning och natt", bg: "#1b1e23", c: ["#252a30", "#f59a4a", "#2d3238", "#8fc3e6"], fg: "#eef0f2" },
+  { id: "standard", name: "Ljus", desc: "Ljusgrå med färgade klickrutor – standard", bg: "#e4e7eb", c: ["#ebb70a", "#1f6aa5", "#f3f5f7", "#252b33"], fg: "#1a1f24" },
+  { id: "mork", name: "Mörk", desc: "Grafit – för skymning och natt", bg: "#1b1e23", c: ["#252a30", "#efbd2e", "#2d3238", "#8fc3e6"], fg: "#eef0f2" },
 ];
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
@@ -2208,6 +2215,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "7.6": ["Ny färg: höjdklick och markeringar är nu solgula i stället för orange"],
   "7.5": ["\"För långt\" visar nu också hur mycket du ska hålla över eller under – tryck på rutan för förklaring"],
   "7.4": ["Tryck på \"För långt\" så förklarar appen varför", "Har du inte fyllt i din spridning räknar appen nu med 4 cm på 100 m (förut 6 cm)"],
   "7.3": ["Skicka feedback direkt från appen – under Mer", "Loggan vid start ska vara lika stor hela vägen (Android)"],
