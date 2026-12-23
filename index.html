@@ -297,7 +297,7 @@ legend .opt{margin-left:6px;letter-spacing:0;text-transform:none}
 #v-shot #elevCard .alt,#v-shot #windCard .alt{position:relative;padding-left:14px}
 #v-shot #elevCard .alt::before,#v-shot #windCard .alt::before{content:"eller";position:absolute;left:0;top:50%;transform:translate(-50%,-50%);background:var(--cbg);color:var(--mut);font-size:10.5px;font-weight:700;line-height:1;padding:5px 1px;letter-spacing:0;text-transform:none;white-space:nowrap}
 #v-shot .alt:empty::before{display:none}
-#v-shot #elevCard .wviz,#v-shot #windCard .wviz{margin-right:7px}
+#v-shot #elevCard .wviz,#v-shot #windCard .wviz{margin-left:auto;margin-right:auto;max-width:78px;padding-right:12px;box-sizing:border-box} /* grafiken mitt i luckan, långt från strecket */
 #v-shot #elevCard .alt .al:empty,#v-shot #windCard .alt .al:empty{display:none}
 #v-shot #elevCard .alt .adtop,#v-shot #windCard .alt .adtop{color:var(--txt);font-weight:700;font-size:13px;line-height:1.25;margin-top:2px;white-space:nowrap}
 #v-shot .alt .warnb *{color:#fff!important}
@@ -964,7 +964,7 @@ const Ballistics = (() => {
 </script>
 <script>
 "use strict";
-const APP_VERSION = "7.9";
+const APP_VERSION = "8.0";
 const RESET_TEMP = -5; // "normal" temperatur vid nollställning
 const KEY = "klick.ballistik.v1";
 
@@ -2249,6 +2249,7 @@ $("printBtn").onclick = () => { try { window.print(); } catch (e) {} };
 if (window.self !== window.top) $("printBtn").classList.add("hidden"); // utskrift blockeras i förhandsvisningen
 /* ---------- nyheter efter uppdatering ---------- */
 const CHANGES = {
+  "8.0": ["Mer luft mellan grafiken och \"eller\"-strecket"],
   "7.9": ["\"eller\" står nu i strecket mellan klicken och hållpunkten", "\"Vrid hellre\" är borttaget – vid liten marginal visas hållpunkten"],
   "7.8": ["\"Håll över\" står nu ovanför antal cm, så det läses i rätt ordning"],
   "7.7": ["Liten marginal visas nu som orange \"Vrid hellre\" med hur mycket du ska hålla om du inte hinner vrida", "\"För långt\" har samma orange varningsetikett"],
